@@ -1,0 +1,442 @@
+# Fondamenti di Linux Security e Hardening (Debian 12/13)
+
+Appunti pratici per la prova di **Hardening** del corso di **Cybersecurity** (UniRoma3 – Prof. Pizzonia), integrati con tutti i concetti operativi e i comandi estratti dalle slide del corso (`00_Prerequisiti`, `06_Linux-Security-Base`, `08_Hardening`, `035_bufferOverflow`, `060_models`, `070_systemSecurity`, `072_systemSecurityUnix`, `080_networkSecurity`, `095_PKI_TLS`).
+
+> **Indice della cartella appunti**
+> 1. [01_Fondamenti_Linux_Security_e_Hardening.md](./01_Fondamenti_Linux_Security_e_Hardening.md) *(questo file)* — Servizi, permessi Unix, utenti/PAM, `sudoers`, GRUB, logging, SSH, kernel, Docker hardening
+> 2. [02_Firewalling_Netfilter_e_Iptables.md](./02_Firewalling_Netfilter_e_Iptables.md) — Netfilter, `iptables`, stateful firewall, DMZ, transparent proxy, persistenza
+> 3. [03_Esercizi_di_Preparazione_Svolti.md](./03_Esercizi_di_Preparazione_Svolti.md) — Svolgimento commentato dei 18 esercizi assegnati dal professore
+
+---
+
+## 1. Checklist di Manual Vulnerability Assessment & Hardening
+
+Dalle slide (`08_Hardening.pdf`), l'approccio operativo su una macchina Linux da mettere in sicurezza segue due fasi: **Vulnerability Assessment (VA) manuale** per individuare i rischi e **Hardening** per ridurre la superficie d'attacco.
+
+### Cosa controllare durante il Manual VA
+1. **Processi e servizi attivi**: eliminare/disabilitare tutto ciò che non è strettamente necessario (`systemctl list-units --type=service --state=running`, `ps aux`).
+2. **Permessi di filesystem e processi**: file/directory world-writable, eseguibili SUID/SGID anomali, ownership di `/etc`, `/var/log`, `/home/*`.
+3. **Utenti e privilegi**: account inutili o con UID 0, appartenenza a gruppi sensibili (`sudo`, `docker`, `adm`), regole in `/etc/sudoers` e `/etc/sudoers.d/`, policy password (PAM e `chage`).
+4. **Rete e porte aperte**: servizi in ascolto su `0.0.0.0` invece di `127.0.0.1` (`ss -tulnp` / `netstat -tulnp`), regole firewall (`iptables -L -n -v`).
+5. **Log e auditing**: integrità e permessi di `/var/log`, controllo di `journalctl`, configurazione `logrotate`.
+6. **Aggiornamenti e patch**: `apt update && apt upgrade`; se una patch non esiste ancora, considerare spegnimento del servizio, riduzione dei privilegi o wrapping (es. `sudo`).
+
+### Principi e strumenti citati nelle slide
+- **Principi**: *Least Privilege*, *Minimum Exposure*, *Secure Fail-Safe Defaults*, *Complete Mediation*, *Compartmentalization*, *Traceability*, *Defense in Depth*.
+- **Strumenti di hardening / auditing**:
+  - `lynis`: tool automatico di auditing e suggerimenti di hardening su Linux (`sudo lynis audit system`).
+  - `logwatch`: reporting periodico automatico sui log.
+  - `Wazuh`: piattaforma SIEM / HIDS per correlazione eventi e integrità di sistema.
+
+---
+
+## 2. Comandi Base di Terminale e Directory Chiave
+
+Richiamati in `00_Prerequisiti.pdf` per lavorare agevolmente in laboratorio su Debian:
+
+| Ambito | Comandi / Percorsi |
+|---|---|
+| Navigazione e file | `ls -la`, `cd`, `pwd`, `mkdir`, `cp`, `mv`, `rm`, `which`, `find`, `ln` |
+| Lettura / Editing | `cat`, `head`, `tail -f`, `less`, `grep`, `nano`, `man <comando>` |
+| Processi e ambiente | `ps aux`, `htop`, `env`, `$PATH`, `$IFS`, `~`, `!!` (ripete ultimo comando, es. `sudo !!`) |
+| Redirect e concatenazione | `>` (sovrascrive), `>>` (append), `2>/dev/null` (scarta errori), `\|` (pipe), `&&` (se successo), `;` (sequenza), `&` (background) |
+| Directory critiche | `/etc` (configurazioni), `/var/log` (file di log), `/proc` (stato kernel e processi), `/dev` (device), `/home` (home utenti) |
+
+---
+
+## 3. Servizi e `systemd`
+
+Su Debian tutti i servizi di sistema sono gestiti da **systemd** tramite il comando `systemctl`.
+
+### Comandi `systemctl` essenziali
+```bash
+systemctl                                    # panoramica di tutte le unit caricate
+systemctl list-units --type=service          # servizi caricati/attivi
+systemctl list-unit-files --type=service     # stato enable/disable di tutti i servizi
+systemctl status <servizio>                  # stato dettagliato + ultime righe di log
+sudo systemctl start <servizio>              # avvia subito
+sudo systemctl stop <servizio>               # ferma subito
+sudo systemctl restart <servizio>            # riavvia
+sudo systemctl reload <servizio>             # ricarica configurazione senza interrompere (se supportato)
+sudo systemctl enable <servizio>             # abilita avvio automatico al boot
+sudo systemctl enable --now <servizio>       # abilita al boot E avvia subito
+sudo systemctl disable --now <servizio>      # disabilita al boot E ferma subito
+sudo systemctl daemon-reload                 # OBBLIGATORIO dopo aver creato/modificato uno unit file
+```
+
+### Dove si trovano gli Unit File (regola d'oro delle slide)
+- `/lib/systemd/system/` (o `/usr/lib/systemd/system/`): unit file **di default** forniti dai pacchetti Debian. **NON modificarli mai direttamente** (verrebbero sovrascritti dagli aggiornamenti).
+- `/etc/systemd/system/`: unit file **personalizzati** dall'amministratore oppure override di quelli di default (hanno priorità su `/lib/systemd/system/`).
+- Directory `*.d/` (es. `/etc/systemd/system/ssh.service.d/override.conf`, o `sudo systemctl edit <unit>`): usate per includere modifiche parziali senza copiare l'intero file.
+
+### Workflow sicuro per modificare la configurazione di un servizio
+Le modifiche ai file in `/etc/<servizio>/` non si applicano automaticamente:
+1. Modifica il file di configurazione.
+2. **Testa la sintassi** prima di riavviare (es. `sudo sshd -t`, `sudo nginx -t`, `sudo apache2ctl configtest`, `sudo visudo -c`).
+3. Applica con `sudo systemctl reload <servizio>` (o `restart`).
+4. Verifica con `systemctl status <servizio>` e `journalctl -u <servizio> -n 50`.
+
+### Anatomia di uno Unit File `.service` (esempio benigno + hardening)
+File di esempio `/etc/systemd/system/mio-servizio.service`:
+```ini
+[Unit]
+Description=Servizio applicativo di esempio
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=www-data
+Group=www-data
+ExecStart=/usr/bin/python3 -m http.server 8080 --bind 127.0.0.1 --directory /var/www/static
+Restart=on-failure
+RestartSec=5
+
+# Direttive di hardening systemd (principio del minimo privilegio)
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+
+[Install]
+WantedBy=multi-user.target
+```
+Dopo il salvataggio:
+```bash
+sudo systemctl daemon-reload
+sudo systemctl enable --now mio-servizio.service
+systemctl status mio-servizio.service
+```
+
+---
+
+## 4. Access Control Unix, Permessi, SUID, SGID e Sticky Bit
+
+Concetti fondamentali delle slide `072_systemSecurityUnix.pdf` e `060_models_AAA_DAC_MAC_AM.pdf`.
+
+### Credenziali di un processo Unix
+Il kernel controlla l'accesso alle risorse ad ogni system call usando le credenziali del processo (soggetto):
+- **UID** / **GID**: utente e gruppo *reali* (chi ha lanciato il processo, visibili con `ps`).
+- **EUID** / **EGID**: utente e gruppo *effettivi*, usati dal kernel per il **controllo di accesso** (e `EGID` come gruppo dei file creati).
+- **Supplementary groups**: gruppi aggiuntivi dell'utente, anch'essi usati nell'access control.
+- **Processi privilegiati (`EUID=0`, root)**: nessuna limitazione DAC; possono fare bind su porte `< 1024`, aprire raw socket (es. `ping`), inviare segnali/`ptrace` a qualsiasi processo, cambiare credenziali, `mount`, `chroot`, caricare moduli kernel.
+- **Processi non privilegiati (`EUID!=0`)**: porte `>= 1024`, solo socket TCP/UDP/Unix regolari, `kill`/`ptrace` solo su propri processi (ulteriormente limitabile via YAMA LSM).
+
+### Inode, Hardlink e Permessi su File vs Directory
+- Un file è un **inode** (permessi, proprietario, timestamp `atime`/`mtime`/`ctime`, puntatori ai blocchi dati). I nomi nel filesystem sono **hardlink** (`ln`, `rm`). Un inode viene liberato solo quando non ha più hardlink (e nessun processo lo tiene aperto).
+- **Permessi su file**: `r` (lettura), `w` (scrittura/modifica contenuto), `x` (esecuzione).
+- **Permessi su directory**:
+  - `r`: elencare i nomi dei file contenuti (`ls` / `readdir`).
+  - `w`: creare, rinominare o cancellare file (`open create`, `unlink`, `mkdir`, `rmdir`) nella directory — **attenzione**: per cancellare un file serve `w` sulla *directory contenitore*, non sul file!
+  - `x` (**search/attraversamento**): **richiesto su TUTTE le directory del pathname** per accedere a qualsiasi oggetto al loro interno (anche se si conosce già il nome esatto del file).
+
+### Algoritmo di Selezione della Tripletta (domanda classica!)
+Quando un processo non privilegiato (`EUID != 0`) accede a una risorsa con proprietario `(UID_res, GID_res)`:
+1. Se `EUID == UID_res` → si usa **SOLO** la tripletta **`user`** (anche se `group` o `others` avessero più permessi!).
+2. Altrimenti, se `EGID == GID_res` oppure `GID_res` è nei *supplementary groups* → si usa **SOLO** la tripletta **`group`**.
+3. Altrimenti → si usa **SOLO** la tripletta **`others`**.
+
+> **Nota su file già aperti**: il controllo dei permessi avviene alla `open()`. Su un file descriptor già aperto il kernel verifica solo la modalità di apertura (`O_RDONLY`, `O_WRONLY`, ecc.), non i permessi attuali sul filesystem.
+
+### `chmod`, `chown` e Notazione Ottale
+```bash
+# Sintassi simbolica
+chmod u+rwx,g+rx,o-rwx file        # u=user, g=group, o=others, a=all
+chmod ug=r pippo.txt               # imposta esattamente r per u e g, toglie il resto
+chmod -R go-rwx /var/log           # ricorsivo (-R)
+
+# Sintassi ottale: r=4, w=2, x=1  |  bit speciali: SUID=4, SGID=2, Sticky=1
+chmod 700 /var/log                 # drwx------
+chmod 640 file.conf                # -rw-r-----
+chmod 4755 eseguibile              # -rwsr-xr-x (SUID)
+chmod 2755 cartella                # drwxr-sr-x (SGID)
+chmod 1777 /tmp                    # drwxrwxrwt (Sticky bit)
+
+# Cambio proprietario e gruppo
+chown root:root /var/log
+chown -R utente:gruppo /percorso
+```
+
+### Bit Speciali: SUID, SGID, Sticky Bit
+| Bit | Ottale | Simbolo `ls -l` | Effetto su **File eseguibile** | Effetto su **Directory** |
+|---|---|---|---|---|
+| **SUID** | `4000` (`u+s`) | `-rwsr-xr-x` (`s` se `x` presente, `S` se manca `x`) | Il processo gira con `EUID` = proprietario del file (es. `passwd`, `sudo`). **Alto rischio di privilege escalation** se assegnato a binari insicuri o vulnerabili. | Nessun effetto standard su Linux. |
+| **SGID** | `2000` (`g+s`) | `-rwxr-sr-x` (`s`/`S` nella tripletta group) | Il processo gira con `EGID` = gruppo del file (es. `wall`, `crontab`). | I nuovi file/dir creati dentro ereditano il **gruppo** della directory. |
+| **Sticky** | `1000` (`+t`) | `drwxrwxrwt` (`t`/`T` nella tripletta others) | Ignorato su Linux moderno. | Solo il proprietario del file, il proprietario della dir o `root` può cancellare/rinominare i file al suo interno (es. `/tmp`). |
+
+### Ricerche di Audit con `find`
+```bash
+# Tutti gli eseguibili con bit SUID
+find / -type f -perm -4000 2>/dev/null
+
+# Tutti gli eseguibili con bit SGID
+find / -type f -perm -2000 2>/dev/null
+
+# File con SUID oppure SGID (con dettagli)
+find / -type f \( -perm -4000 -o -perm -2000 \) -ls 2>/dev/null
+
+# File scrivibili da tutti (world-writable) in una home
+find /home/<utente> -type f -perm -0002 2>/dev/null
+
+# Directory scrivibili da tutti in una home (o senza sticky bit: ! -perm -1000)
+find /home/<utente> -type d -perm -0002 2>/dev/null
+```
+> **Differenza tra `-perm 4000` e `-perm -4000`**: senza il trattino `-` cerca permessi *esattamente* uguali a `4000` (quasi mai vero); con `-4000` cerca tutti i file che hanno *almeno* il bit SUID impostato.
+
+### Cenni MAC (Mandatory Access Control)
+Poiché il DAC Unix standard ha espressività limitata, Linux supporta i **Linux Security Modules (LSM)** per il MAC:
+- **AppArmor** (attivo di default su Debian): profili basati sui percorsi dei programmi (`aa-status`).
+- **SELinux**: etichette/contesti di sicurezza su soggetti e oggetti.
+
+---
+
+## 5. Utenti, Gruppi, Password e PAM
+
+### Fasi del login
+1. Richiesta credenziali (es. username e password).
+2. Verifica nel database utenti (tramite PAM).
+3. Cambio credenziali del processo (`setreuid()` + `setregid()`).
+4. `execve()` della shell (es. `/bin/bash`).
+
+### I file del database utenti
+Non modificare mai a mano `/etc/passwd` o `/etc/shadow`: usa sempre i comandi dedicati (`useradd`, `usermod`, `passwd`, `chage`).
+
+- **`/etc/passwd`** (leggibile da tutti, `644`): 7 campi separati da `:`:
+  `username:x:UID:GID:GECOS:/home/username:/bin/bash`
+  (`x` indica che l'hash della password è in `/etc/shadow`; `UID=0` è `root`).
+- **`/etc/group`** (leggibile da tutti, `644`): 4 campi:
+  `groupname:x:GID:utente1,utente2`
+- **`/etc/shadow`** (leggibile solo da `root`/gruppo `shadow`, `640`): 9 campi:
+  `username:$id$salt$hash:lastchg:min:max:warn:inactive:expire:reserved`
+  - `$id$salt$hash`: algoritmo (`$6$` SHA-512, `$y$` yescrypt su Debian 12/13) + salt casuale (previene rainbow tables) + hash.
+  - `lastchg`: giorni dal 1/1/1970 dell'ultimo cambio password.
+  - `min`: giorni minimi prima di poter cambiare password.
+  - `max`: giorni massimi di validità della password (scadenza!).
+  - `warn`: giorni di preavviso prima della scadenza.
+  - `inactive`: giorni dopo la scadenza prima che l'account venga disabilitato.
+  - `expire`: data assoluta (giorni dal 1/1/1970) di disabilitazione dell'account.
+
+### Comandi di gestione utenti e scadenza password
+```bash
+sudo useradd -m -s /bin/bash mario       # crea utente con home (-m) e shell bash
+sudo adduser mario                       # versione interattiva Debian (crea anche home e chiede password)
+sudo passwd mario                        # imposta/cambia password
+sudo usermod -aG sudo mario              # aggiunge mario al gruppo sudo (-aG = append!)
+sudo gpasswd -d mario docker             # rimuove mario dal gruppo docker
+sudo userdel -r mario                    # elimina utente e relativa home
+
+# Gestione scadenza password con chage
+sudo chage -M 1 mario                    # password scade ogni 1 giorno (max days = 1)
+sudo chage -M 30 -m 1 -W 5 mario         # max 30gg, min 1gg, preavviso 5gg
+sudo chage -d 0 mario                    # forza cambio password al prossimo login
+sudo chage -l mario                      # mostra policy di scadenza dell'utente
+```
+
+### PAM (Pluggable Authentication Modules)
+PAM separa i programmi che richiedono autenticazione (`login`, `sshd`, `sudo`, `passwd`, ...) dalle politiche di autenticazione configurate in `/etc/pam.d/`.
+
+Ogni riga nei file `/etc/pam.d/*` ha la struttura:
+`<type> <control> <module_path> [module_arguments]`
+
+- **Tipi (`type`)**:
+  - `auth`: verifica identità dell'utente (password, token, biometria).
+  - `account`: verifica validità account (scadenza, orari, lock).
+  - `password`: gestisce il cambio/aggiornamento della password (es. complessità).
+  - `session`: azioni all'apertura/chiusura sessione (es. log, mount home, `pam_lastlog.so`).
+- **Control flags (`control`)**:
+  - `required`: deve avere successo; se fallisce, continua comunque gli altri moduli ma alla fine nega l'accesso.
+  - `requisite`: deve avere successo; se fallisce, **interrompe subito** e nega l'accesso.
+  - `sufficient`: se ha successo (e nessun `required` precedente è fallito), **concede subito** l'accesso; se fallisce, viene ignorato.
+  - `optional`: il risultato conta solo se è l'unico modulo per quel tipo.
+
+#### Complessità password su Debian 13 con `pam_pwquality`
+```bash
+sudo apt update && sudo apt install -y libpam-pwquality
+```
+Configurare `/etc/security/pwquality.conf`:
+```ini
+minlen = 8
+ucredit = -1
+lcredit = -1
+ocredit = -1
+# Opzionale:
+# dcredit = -1
+# enforce_for_root
+```
+> **Attenzione al segno negativo!** In `pwquality`:
+> - Valore **negativo** (`-N`) = numero **minimo obbligatorio** di caratteri di quella classe (`ucredit` maiuscole, `lcredit` minuscole, `dcredit` cifre, `ocredit` simboli).
+> - Valore **positivo** (`+N`) = credito massimo aggiunto al calcolo di `minlen` (NON obbliga la presenza della classe!).
+> - Senza `enforce_for_root`, se `root` esegue `passwd mario` il vincolo viene solo segnalato come warning ma non bloccato.
+
+---
+
+## 6. Privilegi Amministrativi: `sudo` e `/etc/sudoers`
+
+L'uso diretto del login come `root` è sconsigliato: `sudo` permette **tracciabilità** (log dei comandi) e **minimo privilegio** (delegare singoli comandi).
+
+### Regole fondamentali per modificare `sudoers`
+- Usa **sempre** `sudo visudo` (oppure `sudo visudo -f /etc/sudoers.d/nomefile`): controlla la sintassi prima di salvare evitando di bloccare `sudo` sul sistema.
+- I file in `/etc/sudoers.d/` devono avere permessi `0440` (`chmod 440`) e proprietario `root:root`, e non devono contenere `.` o `~` nel nome.
+- Verifica sintassi: `sudo visudo -c`.
+- Verifica privilegi effettivi di un utente: `sudo -l -U <utente>`.
+
+### Sintassi di una regola `sudoers`
+```sudoers
+utente   HOST=(RUNAS_USER:RUNAS_GROUP)   [NOPASSWD:]   COMANDO1, COMANDO2
+```
+- `utente` (o `%gruppo` per un gruppo).
+- `ALL=(root)` significa su qualsiasi host, eseguibile come `root`.
+- Specificare **sempre il percorso assoluto** del comando (trovalo con `which nmap` → `/usr/bin/nmap`).
+- **Ordine delle regole**: se più regole fanno match per lo stesso utente/comando, vince **l'ULTIMA regola** che matcha! Quindi metti sempre eventuali negazioni (`!`) **dopo** la regola permissiva.
+
+### Argomenti, Wildcard, Negazioni e Regex (Debian 12/13, sudo ≥ 1.9.10)
+- **Nessun argomento specificato** (`/usr/bin/nmap`): permette di eseguire il comando con *qualsiasi* argomento.
+- **Doppi apici vuoti** (`/usr/bin/nmap ""`): permette di eseguire il comando **senza alcun argomento**.
+- **Argomenti fissi** (`/usr/bin/systemctl restart nginx`): permette solo quella esatta combinazione.
+- **Negazione (`!`)**: esclude un comando o una combinazione di argomenti (es. `!/usr/bin/nmap ...`).
+- **Espressioni Regolari (`^...$`)**:
+  - Supportate nativamente da `sudo >= 1.9.10` (Debian 12 e 13 usano 1.9.13+).
+  - Usano la sintassi **POSIX Extended Regular Expressions (ERE)** (come `grep -E` — **non** usare lookahead PCRE tipo `(?!...)`!).
+  - Devono **iniziare con `^` e finire con `$`**.
+  - Il percorso del binario e gli argomenti vengono valutati **separatamente** (non puoi mettere comando e argomenti in un'unica regex).
+  - Esempio (dalla man page `man sudoers`):
+    ```sudoers
+    john ALL=(root) /usr/bin/passwd ^[a-zA-Z0-9_]+$, !/usr/bin/passwd root
+    ```
+- **Attenzione ai bypass comuni**:
+  - Wildcard `*` in `sudoers` matcha anche `/` e spazi! Scrivere `/usr/bin/cat /var/log/*` permette `sudo cat /var/log/../etc/shadow` o `sudo cat /var/log/syslog /etc/shadow`. Con le regex si evita facilmente.
+  - Alcuni comandi (`vim`, `less`, `find`, `nmap --interactive`, `awk`, ecc.) permettono shell escape se lanciati come `root`: ove possibile limitare gli argomenti o usare `NOEXEC:` (es. `utente ALL=(root) NOEXEC: /usr/bin/less ...`).
+
+---
+
+## 7. Protezione del Bootloader: GRUB
+
+Senza password su GRUB, chiunque abbia accesso fisico (o alla console della VM) può premere `e` al boot, aggiungere `init=/bin/bash` ai parametri del kernel e ottenere una shell `root` senza conoscere alcuna password.
+
+### Procedura completa su Debian 13
+1. **Generare l'hash PBKDF2 della password**:
+   ```bash
+   grub-mkpasswd-pbkdf2
+   ```
+   Copia tutta la stringa che inizia con `grub.pbkdf2.sha512.10000....`.
+2. **Configurare superuser e password** in `/etc/grub.d/40_custom`:
+   ```bash
+   cat << 'EOF' | sudo tee -a /etc/grub.d/40_custom
+   set superusers="admin"
+   password_pbkdf2 admin grub.pbkdf2.sha512.10000.<INCOLLA_HASH_QUI>
+   EOF
+   sudo chmod 700 /etc/grub.d/40_custom
+   ```
+3. **Consentire l'avvio normale senza password, bloccando solo la modifica dei parametri (`e`) e la console GRUB (`c`)** *(opzionale ma spesso voluto)*:
+   In `/etc/grub.d/10_linux`, individua la riga `CLASS=...` e aggiungi `--unrestricted`:
+   ```bash
+   CLASS="--class gnu-linux --class gnu --class os --unrestricted"
+   ```
+   *(Senza `--unrestricted`, GRUB chiederà la password anche per l'avvio standard del SO.)*
+4. **Rigenerare la configurazione di GRUB e proteggere il file**:
+   ```bash
+   sudo update-grub
+   sudo chmod 600 /boot/grub/grub.cfg
+   ```
+
+---
+
+## 8. Logging, Processi, File Descriptor e Porte Aperte
+
+### Logging (`journald` + `/var/log`)
+- **Journald** cattura automaticamente `stdout` e `stderr` dei servizi systemd e i messaggi del kernel:
+  ```bash
+  journalctl -u ssh                    # log di un servizio specifico
+  journalctl -u nginx -f               # segue i log in tempo reale
+  journalctl -p err -b                 # solo errori dall'ultimo boot
+  journalctl --since "1 hour ago"      # filtra per tempo
+  ```
+- **File di log tradizionali** in `/var/log/` (es. `/var/log/auth.log`, `/var/log/syslog`, `/var/log/apache2/`, `/var/log/nginx/`):
+  - Gestiti e compressi periodicamente da **`logrotate`** (`/etc/logrotate.conf`, `/etc/logrotate.d/`).
+  - Ispezione sicura su file grandi: `tail -n 50`, `tail -f`, `head`, `grep`, `less`.
+  - **Hardening dei log**: proteggere da lettura/manomissione non autorizzata (permessi su `/var/log`, eventuale invio a log server centralizzato).
+
+### Ispezione Processi e File Descriptor (`ps`, `lsof`)
+```bash
+ps aux                               # tutti i processi con utente, PID, comando
+ps -ef --forest                      # albero dei processi
+sudo lsof +D /var/log                # TUTTI i processi con file descriptor aperti dentro /var/log (ricorsivo)
+sudo lsof +d /var/log                # solo direttamente in /var/log (non ricorsivo)
+sudo lsof -p <PID>                   # file e socket aperti da uno specifico PID
+sudo lsof -u <utente>                # file aperti da uno specifico utente
+sudo lsof -i :80                     # processi che usano la porta 80
+sudo lsof -i -P -n                   # tutte le connessioni/porte di rete aperte
+```
+
+### Porte Aperte e Binding (`ss` / `netstat`)
+Dalle slide (`06_Linux-Security-Base.pdf`):
+- Le porte di rete sono il principale punto di ingresso degli attacchi: chiudere i servizi non necessari **anche se c'è un firewall** (*defense in depth*).
+- Preferire il binding su **`127.0.0.1`** (loopback) anziché **`0.0.0.0`** per servizi che devono essere raggiungibili solo localmente.
+```bash
+sudo ss -tulnp                       # comando moderno (presente di default su Debian 13)
+sudo netstat -tulnp                  # comando classico citato nelle slide (pacchetto net-tools)
+```
+Significato dei flag: `-t` (TCP), `-u` (UDP), `-l` (listening), `-n` (porte/IP numerici senza DNS), `-p` (PID e nome processo).
+
+---
+
+## 9. Hardening di SSH e Parametri Kernel (dalle slide)
+
+### Hardening del server SSH (`/etc/ssh/sshd_config`)
+Dalle slide (`06_Linux-Security-Base.pdf` e `095_2_cryptographicApplications_TLS.pdf`):
+- Usare **SSHv2** (v1 è vulnerabile).
+- L'autenticazione con password è attiva di default ma è molto più debole dell'autenticazione a **chiave pubblica** (`ssh-keygen -t ed25519`, `ssh-copy-id utente@host`, file `~/.ssh/authorized_keys` con permessi `600` e `~/.ssh` con `700`).
+- Direttive di hardening consigliate in `/etc/ssh/sshd_config` (o `/etc/ssh/sshd_config.d/99-hardening.conf`):
+  ```sshdconfig
+  PermitRootLogin no
+  PasswordAuthentication no
+  PubkeyAuthentication yes
+  PermitEmptyPasswords no
+  AllowUsers mario admin
+  MaxAuthTries 3
+  ```
+- Test e applicazione (senza chiudere la sessione SSH corrente finché non si testa in un secondo terminale!):
+  ```bash
+  sudo sshd -t
+  sudo systemctl reload ssh
+  ```
+- *Nota dalle slide*: SSH supporta anche tunneling (`-L` local port forwarding, `-R` remote port forwarding) e trasferimento file (`scp`, `sftp`).
+
+### Parametri Kernel di Sicurezza citati nelle slide (`sysctl`)
+1. **SYN Cookies** (protezione da SYN flood, `080_networkSecurity_firewalls_antiDDoS_HA.pdf`):
+   ```bash
+   cat /proc/sys/net/ipv4/tcp_syncookies        # verifica (1 = attivo)
+   sudo sysctl -w net.ipv4.tcp_syncookies=1     # attiva a runtime
+   # Persistente in /etc/sysctl.d/99-hardening.conf:
+   # net.ipv4.tcp_syncookies = 1
+   ```
+2. **ASLR – Address Space Layout Randomization** (mitigazione buffer overflow, `035_vulnerabiliySoftware_bufferOverflow.pdf`):
+   ```bash
+   cat /proc/sys/kernel/randomize_va_space      # 0=disabilitato, 1=parziale, 2=completo (default sicuro)
+   sudo sysctl -w kernel.randomize_va_space=2
+   ```
+3. **Applicare file sysctl**: `sudo sysctl --system`.
+
+---
+
+## 10. Sicurezza Docker: Perché il Gruppo `docker` Equivale a `root`
+
+Nel contesto dell'hardening Linux è fondamentale comprendere il modello di sicurezza di Docker:
+
+### Perché esiste il rischio di Privilege Escalation
+- Il demone **`dockerd`** gira normalmente con privilegi di **`root`** (`EUID=0`) e ascolta sul socket Unix `/var/run/docker.sock` (tipicamente di proprietà `root:docker`, permessi `srw-rw----`).
+- Qualunque utente locale inserito nel gruppo **`docker`** può inviare istruzioni direttamente a `dockerd` senza autenticazione aggiuntiva e senza passare da `sudo`.
+- Poiché `dockerd` può creare container con mount arbitrari del filesystem host, namespace condivisi dell'host o privilegi elevati, **dare accesso al gruppo `docker` a un utente equivale di fatto a dargli accesso `root` completo sulla macchina** (senza nemmeno la tracciabilità di `sudo`).
+
+### Audit e Hardening Docker
+- **Verificare chi può controllare Docker**:
+  ```bash
+  getent group docker
+  ls -la /var/run/docker.sock
+  id <utente>
+  ```
+- **Contromisure difensive**:
+  1. **Rimuovere utenti non amministratori dal gruppo `docker`**: `sudo gpasswd -d <utente> docker`.
+  2. **Rootless Docker**: eseguire il demone Docker con i privilegi di un utente non privilegiato (`user namespaces`), così anche il root dentro il container non corrisponde al root dell'host.
+  3. **User Namespace Remapping (`userns-remap`)**: mappare `UID 0` dentro il container a un UID non privilegiato sull'host in `/etc/docker/daemon.json`.
+  4. **Principio del minimo privilegio nei container**: eseguire con utente non-root (`USER` nel Dockerfile o `--user`), rimuovere capabilities non necessarie (`--cap-drop=ALL`), impedire l'acquisizione di nuovi privilegi (`--security-opt=no-new-privileges:true`), filesystem in sola lettura (`--read-only`).
