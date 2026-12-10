@@ -12,6 +12,7 @@ Guida teorico-pratica unificata per la prova di **Hardening** del corso di **Cyb
 
 1. [Checklist di Manual Vulnerability Assessment e Hardening](#1-checklist-di-manual-vulnerability-assessment-e-hardening)
 2. [Comandi Base di Terminale e Directory Chiave](#2-comandi-base-di-terminale-e-directory-chiave)
+    - [Python, pacchetti e venv in laboratorio (Debian)](#python-pacchetti-e-venv-in-laboratorio-debian)
 3. [Servizi e systemd](#3-servizi-e-systemd)
 4. [Access Control Unix, Permessi, SUID, SGID e Sticky Bit](#4-access-control-unix-permessi-suid-sgid-e-sticky-bit)
 5. [Utenti, Gruppi, Password e PAM](#5-utenti-gruppi-password-e-pam)
@@ -62,6 +63,19 @@ Richiamati in `00_Prerequisiti.pdf` per lavorare agevolmente in laboratorio su D
 | Processi e ambiente | `ps aux`, `htop`, `env`, `$PATH`, `$IFS`, `~`, `!!` (ripete ultimo comando, es. `sudo !!`) |
 | Redirect e concatenazione | `>` (sovrascrive), `>>` (append), `2>/dev/null` (scarta errori), `\|` (pipe), `&&` (se successo), `;` (sequenza), `&` (background) |
 | Directory critiche | `/etc` (configurazioni), `/var/log` (file di log), `/proc` (stato kernel e processi), `/dev` (device), `/home` (home utenti) |
+
+### Python, pacchetti e venv in laboratorio (Debian)
+- **Non copiare una cartella `venv/` da un altro PC/distro** (es. da Arch a Debian tramite chiavetta): i `venv` contengono symlink e binari legati alla versione esatta di Python e `glibc` locale. Sulla chiavetta porta **solo gli script `.py`** (e gli appunti).
+- **Pacchetti di sistema su Debian**: librerie base come `requests` e `bs4` sono spesso già preinstallate; in alternativa (se hai `sudo` e rete):
+  ```bash
+  sudo apt install python3-requests python3-bs4
+  ```
+- **Se manca una libreria e non hai `sudo` (ma hai accesso a PyPI)**: su Debian 12/13 `pip install` globale è bloccato (PEP 668), quindi crea un `venv` al volo direttamente sulla macchina Debian:
+  ```bash
+  python3 -m venv venv && source venv/bin/activate && pip install requests beautifulsoup4
+  ```
+  *(Nota: `re`, `time`, `string`, `statistics`, `base64`, `json`, `urllib`, `hashlib` sono già nella libreria standard di Python e non vanno installate.)*
+- **In assenza di accesso a Internet esterno**: dovrai affidarti alle librerie già preinstallate sul sistema di laboratorio (di norma `requests`, `bs4` e la libreria standard Python).
 
 ---
 
