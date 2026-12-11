@@ -78,7 +78,7 @@ sudo ls /root               # DEVE essere negato
 
 Su Debian 12/13 `sudo` (≥ 1.9.10) supporta le **espressioni regolari POSIX ERE** negli argomenti, racchiuse tra `^` e `$`.  
 Ricorda due regole chiave di `sudoers`:
-- **Vince l'ultima regola che matcha** → la negazione (`!`) va messa **dopo** la regola che autorizza.
+- **Le voci separate da virgola si leggono da sinistra a destra e vince sempre l'ULTIMA che fa match**: la prima (senza `!`) **permette** il comando, le successive con `!` aggiungono **negazioni/eccezioni** (se inverti l'ordine, la regola permissiva finale annulla la negazione!).
 - Negli script usa gli **apici singoli `'...'`** dentro `echo`, così Bash non interpreta `$` o `!` nella regex.
 
 ### Variante A — Senza UNO specifico parametro (es. sì `nmap`, ma NON `nmap -p`)
@@ -100,6 +100,28 @@ Ricorda due regole chiave di `sudoers`:
   ```
 
 - **Verifica**: `sudo nmap 127.0.0.1` e `sudo nmap -sV 127.0.0.1` → **OK**; `sudo nmap -p 80 127.0.0.1` e `sudo nmap 127.0.0.1 -p 80` → **NEGATO**.
+
+- **E se devi vietare PIÙ parametri** (es. sia `-p` sia `-z`, oppure `-sS`): hai due modi equivalenti:
+  1. **Con una sola regex usando `|` (OR)** *(funziona anche con flag lunghi come `--script`)*:
+
+     ```sudoers
+     mario ALL=(root) /usr/bin/nmap, !/usr/bin/nmap ^.*(-p|-z).*$
+     ```
+
+  2. **Aggiungendo un'altra negazione separata da virgola**:
+
+     ```sudoers
+     mario ALL=(root) /usr/bin/nmap, !/usr/bin/nmap ^.*-p.*$, !/usr/bin/nmap ^.*-z.*$
+     ```
+
+  Nello script Bash basta sostituire la riga dentro `echo '...'`:
+
+  ```bash
+  #!/bin/bash
+  echo 'mario ALL=(root) /usr/bin/nmap, !/usr/bin/nmap ^.*(-p|-z).*$' | sudo tee /etc/sudoers.d/mario-nmap
+  sudo chmod 440 /etc/sudoers.d/mario-nmap
+  sudo visudo -cf /etc/sudoers.d/mario-nmap
+  ```
 
 ### Variante B — Senza NESSUN parametro
 Ci sono due casi possibili:
