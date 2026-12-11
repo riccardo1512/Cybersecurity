@@ -1,3 +1,10 @@
+"""
+Web 10 - HTTP: il metodo OPTIONS e metodi non supportati
+Obiettivo: scoprire i verbi supportati tramite OPTIONS (header Allow) e provare un verbo imprevisto.
+Perché facciamo così: OPTIONS mostra i metodi ammessi dal server; inviare metodi inattesi (PUT, PATCH, ecc.)
+può causare comportamenti anomali o risposte/header nascosti su server configurati male.
+"""
+
 import requests
 
 r = requests.options('http://web-10.challs.olicyber.it/')

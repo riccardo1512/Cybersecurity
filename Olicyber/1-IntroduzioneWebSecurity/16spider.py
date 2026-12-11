@@ -1,3 +1,11 @@
+"""
+Web 16 - BeautifulSoup: un semplice web spider
+Obiettivo: navigare automaticamente la rete di link (<a href>) del sito finché un titolo <h1> contiene 'flag{'.
+Perché facciamo così: manteniamo una lista di URL da visitare e un set di URL già visitati per fare una
+visita del grafo senza loop infiniti né richieste duplicate; Session() riusa la connessione TCP per
+velocizzare il crawl e urljoin() gestisce i link relativi.
+"""
+
 import requests
 from bs4 import BeautifulSoup
 from urllib.parse import urljoin

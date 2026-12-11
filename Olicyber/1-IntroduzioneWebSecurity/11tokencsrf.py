@@ -1,3 +1,12 @@
+"""
+Web 11 - HTTP: i token CSRF usa e getta
+Obiettivo: fare login JSON su /login (ricevendo cookie di sessione + token CSRF) e scaricare i 4 pezzi
+della flag da /flag_piece?index=0..3 passando ogni volta il token CSRF aggiornato.
+Perché facciamo così: Session() conserva il cookie di sessione, ma il token CSRF non viene inviato in
+automatico: va letto dal JSON di risposta (r.json()['csrf']), passato esplicitamente nei params e
+aggiornato ad ogni richiesta perché è usa e getta.
+"""
+
 import requests
 
 s = requests.Session()

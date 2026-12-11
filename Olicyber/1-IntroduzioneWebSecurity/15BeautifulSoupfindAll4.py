@@ -1,3 +1,11 @@
+"""
+Web 15 - BeautifulSoup: scaricare risorse esterne (<link> e <script>)
+Obiettivo: trovare tutti i file esterni collegati dalla pagina (CSS/JS) e cercarvi dentro 'flag{'.
+Perché facciamo così: le risorse esterne sono linkate negli attributi href dei tag <link> e src dei
+tag <script>; urljoin() ricompone l'URL completo (anche da percorsi relativi) così possiamo scaricarle
+con requests.get() e controllare se contengono la flag.
+"""
+
 import requests
 from bs4 import BeautifulSoup
 from urllib.parse import urljoin
