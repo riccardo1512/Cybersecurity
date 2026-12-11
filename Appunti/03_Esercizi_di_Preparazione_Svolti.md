@@ -171,6 +171,32 @@ Ci sono due casi possibili:
 
    - **Verifica**: `sudo nmap -sn 127.0.0.1` → **OK**; qualsiasi altro argomento → **NEGATO**.
 
+3. **E se sono permessi PIÙ parametri** (es. `-sV` oppure `-sn`):
+   - **Uno O l'altro parametro (OR)** — con una sola regex usando `|` oppure con due regole separate da virgola:
+
+     ```sudoers
+     # Modo 1: con | (OR) in un'unica regex
+     mario ALL=(root) /usr/bin/nmap ^(-sV|-sn) [0-9a-zA-Z.:/-]+$
+
+     # Modo 2: due regole permesse separate da virgola
+     mario ALL=(root) /usr/bin/nmap ^-sV [0-9a-zA-Z.:/-]+$, /usr/bin/nmap ^-sn [0-9a-zA-Z.:/-]+$
+     ```
+
+   - **Entrambi i parametri insieme (AND)** (es. `sudo nmap -sV -Pn <target>`):
+
+     ```sudoers
+     mario ALL=(root) /usr/bin/nmap ^-sV -Pn [0-9a-zA-Z.:/-]+$
+     ```
+
+   - **Script Bash** (esempio OR con `-sV` o `-sn`):
+
+     ```bash
+     #!/bin/bash
+     echo 'mario ALL=(root) /usr/bin/nmap ^(-sV|-sn) [0-9a-zA-Z.:/-]+$' | sudo tee /etc/sudoers.d/mario-nmap
+     sudo chmod 440 /etc/sudoers.d/mario-nmap
+     sudo visudo -cf /etc/sudoers.d/mario-nmap
+     ```
+
 ---
 
 ## Esercizio 3 — Cercare tutti gli eseguibili con bit SUID
