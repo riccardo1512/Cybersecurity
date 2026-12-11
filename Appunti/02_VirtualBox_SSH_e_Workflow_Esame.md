@@ -23,15 +23,18 @@ Riferimento pratico per:
 
 Con la configurazione **NAT + Port Forwarding** (`127.0.0.1:2222 → 22`) impostata su VirtualBox:
 
+```bash
 # Collegarsi via SSH dal terminale del tuo Arch
 ssh -p 2222 <utente>@127.0.0.1
 
 # Variante "usa e getta" (ignora errori di fingerprint dopo un ripristino snapshot)
 ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -p 2222 <utente>@127.0.0.1
+```
 
 ### Trasferire file e script con `scp` (dal terminale dell'host)
 > Attenzione alle maiuscole: `ssh` usa **`-p`** minuscola, `scp` usa **`-P`** maiuscola!
 
+```bash
 # Copiare uno script dall'host dentro la home della VM
 scp -P 2222 es1.sh <utente>@127.0.0.1:~/
 
@@ -40,16 +43,19 @@ scp -P 2222 -r ./miei_script <utente>@127.0.0.1:~/
 
 # Copiare uno script dalla VM all'host (es. per salvarlo prima di ripristinare lo snapshot!)
 scp -P 2222 <utente>@127.0.0.1:~/es1.sh ./
+```
 
 ### Comodo: scorciatoia in `~/.ssh/config` (sull'host)
 Se vuoi collegarti scrivendo semplicemente `ssh vm` e copiare con `scp es1.sh vm:~/`, aggiungi al tuo `~/.ssh/config`:
 
+```sshconfig
 Host vm
     HostName 127.0.0.1
     Port 2222
     User <utente>
     StrictHostKeyChecking no
     UserKnownHostsFile /dev/null
+```
 
 ### Configurazione iniziale della VM (sudo NOPASSWD e snapshot)
 
@@ -57,9 +63,11 @@ Per preparare la tua VM Debian 13 a casa in modo identico a quella d'esame (e ca
 
 #### 1) Abilitare `sudo NOPASSWD` per il tuo utente
 
+```bash
 echo "$USER ALL=(ALL) NOPASSWD: ALL" | sudo tee /etc/sudoers.d/$USER-nopasswd
 sudo chmod 440 /etc/sudoers.d/$USER-nopasswd
 sudo visudo -c
+```
 
 Come funziona pezzo per pezzo:
 - `echo "$USER ALL=(ALL) NOPASSWD: ALL"`: genera la regola di `sudoers`:
@@ -78,7 +86,9 @@ Come funziona pezzo per pezzo:
 
 #### 2) Spegnere in modo pulito e creare lo snapshot `Base_Pulita`
 
+```bash
 sudo poweroff
+```
 
 - `sudo poweroff`: spegne la VM in modo pulito (chiude i processi e fa il flush del filesystem su disco, evitando corruzioni).
 - **Perché fare lo snapshot a VM spenta**: VirtualBox salva solo lo stato pulito del disco (snapshot velocissimo e leggero, senza dover salvare l'intera RAM). Da VirtualBox → **Istantanee (Snapshots) → Cattura** → `Base_Pulita`.
@@ -97,7 +107,9 @@ A seconda del formato fornito dal professore:
 - **Metodo 1 (Snapshot, consigliato)**: in VirtualBox seleziona la VM → **Istantanee (Snapshots) → Cattura (Take)** → chiamala `Base_Pulita`.
 - **Metodo 2 (Copia del disco, suggerito dal prof)**: prima di avviare la VM, fai una copia del file `.vdi` in un'altra cartella:
 
+  ```bash
   cp /percorso/vm/disco.vdi ~/disco_backup.vdi
+  ```
 
 ### Passo 3 — Capire come collegarsi via SSH alla VM del prof
 Controlla le impostazioni di rete della VM in **Impostazioni → Rete → Scheda 1** (in VirtualBox 7 passa in modalità **`Expert`** in alto a sinistra se non vedi *Port Forwarding*):
@@ -106,25 +118,33 @@ Controlla le impostazioni di rete della VM in **Impostazioni → Rete → Scheda
 1. Controlla **Avanzate → Inoltro delle porte (Port Forwarding)**:
    - Se esiste già una regola con porta guest `22`, guarda qual è la **Host Port** (es. `2222`) e collegati con:
 
+     ```bash
      ssh -p <HOST_PORT> <utente_prof>@127.0.0.1
+     ```
 
    - Se **non c'è nessuna regola**, aggiungila tu in 10 secondi (puoi farlo anche a VM già accesa dal menu in alto della VM: **Dispositivi → Rete → Impostazioni di rete → Avanzate → Port Forwarding**):
      - Name: `SSH` | Protocol: `TCP` | Host IP: `127.0.0.1` | Host Port: `2222` | Guest IP: *(vuoto)* | Guest Port: `22`
      - Poi dal terminale del PC di laboratorio:
 
+       ```bash
        ssh -p 2222 <utente_prof>@127.0.0.1
+       ```
 
 #### Caso B — Scheda su **Host-Only (Scheda solo host)** o **Bridged (Scheda con bridge)**
 1. Apri la finestra della VM, fai login con le credenziali fornite e trova l'IP della VM:
 
+   ```bash
    ip -br a
    # oppure:
    hostname -I
+   ```
 
    *(Cerca un IP tipo `192.168.56.x` per Host-Only o l'IP di rete locale per Bridged; ignora `127.0.0.1` e `10.0.2.15`.)*
 2. Dal terminale del PC di laboratorio collegati direttamente sulla porta standard `22`:
 
+   ```bash
    ssh <utente_prof>@<IP_DELLA_VM>
+   ```
 
    *(Per `scp` senza `-P`: `scp es1.sh <utente_prof>@<IP_DELLA_VM>:~/`.)*
 
@@ -154,12 +174,14 @@ Controlla le impostazioni di rete della VM in **Impostazioni → Rete → Scheda
 
 ### Da riga di comando (`VBoxManage`, opzionale)
 
+```bash
 VBoxManage list vms                                        # elenca tutte le VM
 VBoxManage startvm "Debian13-Cyber" --type headless        # avvia senza finestra grafica (solo SSH)
 VBoxManage controlvm "Debian13-Cyber" acpipowerbutton      # spegnimento pulito
 VBoxManage controlvm "Debian13-Cyber" poweroff             # spegnimento forzato
 VBoxManage snapshot "Debian13-Cyber" take "Base_Pulita"    # crea snapshot
 VBoxManage snapshot "Debian13-Cyber" restore "Base_Pulita" # ripristina snapshot (a VM spenta)
+```
 
 ---
 
@@ -173,24 +195,30 @@ Ricorda le regole della consegna del professore:
 1. **Scrivi e conserva sempre gli script sul PC host** (fuori dalla VM!), es. in una cartella `~/consegna/` sul computer di laboratorio: così quando ripristini lo snapshot della VM **non perdi nessuno script**!
 2. Trasferisci lo script nella home della VM con `scp`:
 
+   ```bash
    scp -P 2222 ~/consegna/es1.sh <utente>@127.0.0.1:~/
+   ```
 
 3. Entra via SSH, rendilo eseguibile e lancialo dalla home (`~`):
 
+   ```bash
    ssh -p 2222 <utente>@127.0.0.1
    cd ~
    chmod +x es1.sh
    ./es1.sh
+   ```
 
 4. Verifica che l'esercizio sia risolto correttamente (test con utenti, `iptables -L -n -v`, `sudo -l -U ...`, ecc.).
 5. **Test finale su VM vergine**: spegni la VM → **Ripristina lo snapshot `Base_Pulita`** → avvia → ricopia `es1.sh` → rilancialo da zero e verifica che funzioni senza errori al primo colpo!
 
 ### Template consigliato per ogni script di consegna
 
+```bash
 #!/bin/bash
 set -euo pipefail
 
 # I tuoi comandi qui (usando sudo dove necessario)
+```
 
 - `set -e`: interrompe lo script se un comando fallisce (utile per accorgerti subito di errori nei test).
 - `set -u`: segnala errore se usi una variabile non definita.

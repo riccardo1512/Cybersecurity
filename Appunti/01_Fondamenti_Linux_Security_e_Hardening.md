@@ -70,11 +70,15 @@ Richiamati in `00_Prerequisiti.pdf` per lavorare agevolmente in laboratorio su D
 - **Non copiare una cartella `venv/` da un altro PC/distro** (es. da Arch a Debian tramite chiavetta): i `venv` contengono symlink e binari legati alla versione esatta di Python e `glibc` locale. Sulla chiavetta porta **solo gli script `.py`** (e gli appunti).
 - **Pacchetti di sistema su Debian**: librerie base come `requests` e `bs4` sono spesso già preinstallate; in alternativa (se hai `sudo` e rete):
 
+  ```bash
   sudo apt install python3-requests python3-bs4
+  ```
 
 - **Se manca una libreria e non hai `sudo` (ma hai accesso a PyPI)**: su Debian 12/13 `pip install` globale è bloccato (PEP 668), quindi crea un `venv` al volo direttamente sulla macchina Debian:
 
+  ```bash
   python3 -m venv venv && source venv/bin/activate && pip install requests beautifulsoup4
+  ```
 
   *(Nota: `re`, `time`, `string`, `statistics`, `base64`, `json`, `urllib`, `hashlib` sono già nella libreria standard di Python e non vanno installate.)*
 - **In assenza di accesso a Internet esterno**: dovrai affidarti alle librerie già preinstallate sul sistema di laboratorio (di norma `requests`, `bs4` e la libreria standard Python).
@@ -87,6 +91,7 @@ Su Debian tutti i servizi di sistema sono gestiti da **systemd** tramite il coma
 
 ### Comandi `systemctl` essenziali
 
+```bash
 systemctl                                    # panoramica di tutte le unit caricate
 systemctl list-units --type=service          # servizi caricati/attivi
 systemctl list-unit-files --type=service     # stato enable/disable di tutti i servizi
@@ -99,6 +104,7 @@ sudo systemctl enable <servizio>             # abilita avvio automatico al boot
 sudo systemctl enable --now <servizio>       # abilita al boot E avvia subito
 sudo systemctl disable --now <servizio>      # disabilita al boot E ferma subito
 sudo systemctl daemon-reload                 # OBBLIGATORIO dopo aver creato/modificato uno unit file
+```
 
 ### Dove si trovano gli Unit File (regola d'oro delle slide)
 - `/lib/systemd/system/` (o `/usr/lib/systemd/system/`): unit file **di default** forniti dai pacchetti Debian. **NON modificarli mai direttamente** (verrebbero sovrascritti dagli aggiornamenti).
@@ -115,6 +121,7 @@ Le modifiche ai file in `/etc/<servizio>/` non si applicano automaticamente:
 ### Anatomia di uno Unit File `.service` (esempio benigno + hardening)
 File di esempio `/etc/systemd/system/mio-servizio.service`:
 
+```ini
 [Unit]
 Description=Servizio applicativo di esempio
 After=network-online.target
@@ -136,12 +143,15 @@ ProtectHome=true
 
 [Install]
 WantedBy=multi-user.target
+```
 
 Dopo il salvataggio:
 
+```bash
 sudo systemctl daemon-reload
 sudo systemctl enable --now mio-servizio.service
 systemctl status mio-servizio.service
+```
 
 ---
 
@@ -175,6 +185,7 @@ Quando un processo non privilegiato (`EUID != 0`) accede a una risorsa con propr
 
 ### `chmod`, `chown` e Notazione Ottale
 
+```bash
 # Sintassi simbolica
 chmod u+rwx,g+rx,o-rwx file        # u=user, g=group, o=others, a=all
 chmod ug=r pippo.txt               # imposta esattamente r per u e g, toglie il resto
@@ -190,6 +201,7 @@ chmod 1777 /tmp                    # drwxrwxrwt (Sticky bit)
 # Cambio proprietario e gruppo
 chown root:root /var/log
 chown -R utente:gruppo /percorso
+```
 
 ### Bit Speciali: SUID, SGID, Sticky Bit
 | Bit | Ottale | Simbolo `ls -l` | Effetto su **File eseguibile** | Effetto su **Directory** |
@@ -200,6 +212,7 @@ chown -R utente:gruppo /percorso
 
 ### Ricerche di Audit con `find`
 
+```bash
 # Tutti gli eseguibili con bit SUID
 find / -type f -perm -4000 2>/dev/null
 
@@ -214,6 +227,7 @@ find /home/<utente> -type f -perm -0002 2>/dev/null
 
 # Directory scrivibili da tutti in una home (o senza sticky bit: ! -perm -1000)
 find /home/<utente> -type d -perm -0002 2>/dev/null
+```
 
 > **Differenza tra `-perm 4000` e `-perm -4000`**: senza il trattino `-` cerca permessi *esattamente* uguali a `4000` (quasi mai vero); con `-4000` cerca tutti i file che hanno *almeno* il bit SUID impostato.
 
@@ -252,6 +266,7 @@ Non modificare mai a mano `/etc/passwd` o `/etc/shadow`: usa sempre i comandi de
 
 ### Comandi di gestione utenti e scadenza password
 
+```bash
 sudo useradd -m -s /bin/bash mario       # crea utente con home (-m) e shell bash
 sudo adduser mario                       # versione interattiva Debian (crea anche home e chiede password)
 sudo passwd mario                        # imposta/cambia password
@@ -264,9 +279,11 @@ sudo chage -M 1 mario                    # password scade ogni 1 giorno (max day
 sudo chage -M 30 -m 1 -W 5 mario         # max 30gg, min 1gg, preavviso 5gg
 sudo chage -d 0 mario                    # forza cambio password al prossimo login
 sudo chage -l mario                      # mostra policy di scadenza dell'utente
+```
 
 ### Creare un utente di test e loggarsi come quell'utente (per non sporcare il proprio account)
 
+```bash
 # 1. Crea l'utente di test con home (/home/mario) e shell bash + imposta password
 sudo useradd -m -s /bin/bash mario
 echo "mario:Test!123" | sudo chpasswd    # versione non-interattiva (oppure: sudo passwd mario)
@@ -285,6 +302,7 @@ sudo -l                                  # elenca quali comandi sudo può esegui
 # 4. Tornare al tuo utente principale ed eventualmente ripulire
 exit                                     # chiude la shell di mario e torna al tuo utente (oppure Ctrl+D)
 sudo userdel -r mario                    # elimina mario e la sua cartella /home/mario
+```
 
 > **Nota sul trattino `-` in `su - mario` (e `-i` in `sudo -iu mario`)**: il trattino simula un login vero e proprio (imposta `HOME=/home/mario`, `USER=mario`, `PATH` pulito e sposta la directory corrente nella home di `mario`). Senza `-`, resti nell'ambiente del vecchio utente.
 
@@ -307,10 +325,13 @@ Ogni riga nei file `/etc/pam.d/*` ha la struttura:
 
 #### Complessità password su Debian 13 con `pam_pwquality`
 
+```bash
 sudo apt update && sudo apt install -y libpam-pwquality
+```
 
 Configurare `/etc/security/pwquality.conf`:
 
+```ini
 minlen = 8
 ucredit = -1
 lcredit = -1
@@ -318,6 +339,7 @@ ocredit = -1
 # Opzionale:
 # dcredit = -1
 # enforce_for_root
+```
 
 > **Attenzione al segno negativo!** In `pwquality`:
 > - Valore **negativo** (`-N`) = numero **minimo obbligatorio** di caratteri di quella classe (`ucredit` maiuscole, `lcredit` minuscole, `dcredit` cifre, `ocredit` simboli).
@@ -341,39 +363,51 @@ L'uso diretto del login come `root` è sconsigliato: `sudo` permette **tracciabi
 #### 1) Dare privilegi `sudo` completi a un utente (amministratore)
 Su Debian `/etc/sudoers` contiene già la regola `%sudo ALL=(ALL:ALL) ALL`, quindi basta aggiungere l'utente al gruppo `sudo`:
 
+```bash
 sudo usermod -aG sudo mario            # aggiunge mario al gruppo sudo (richiede nuovo login di mario)
 sudo gpasswd -d mario sudo             # rimuove mario dal gruppo sudo
+```
 
 In alternativa (o per abilitare `NOPASSWD`), crea un file dedicato in `/etc/sudoers.d/`:
 
+```bash
 echo "mario ALL=(ALL:ALL) NOPASSWD: ALL" | sudo tee /etc/sudoers.d/mario > /dev/null
 sudo chmod 440 /etc/sudoers.d/mario
 sudo visudo -cf /etc/sudoers.d/mario
+```
 
 #### 2) Configurare `sudo` solo per comandi specifici (minimo privilegio)
 > **Attenzione**: l'utente **NON** deve appartenere al gruppo `sudo` (controlla con `groups mario`), altrimenti eredita i privilegi completi di `%sudo`!
 
 - **Modo interattivo** (apre l'editor controllato da `visudo`):
 
+  ```bash
   sudo visudo -f /etc/sudoers.d/mario-nmap
   # Inserisci dentro il file:
   mario ALL=(root) /usr/bin/nmap
+  ```
 
 - **Modo automatizzato** (pronto per gli script bash dell'esame):
 
+  ```bash
   echo "mario ALL=(root) /usr/bin/nmap" | sudo tee /etc/sudoers.d/mario-nmap > /dev/null
   sudo chmod 440 /etc/sudoers.d/mario-nmap
   sudo visudo -cf /etc/sudoers.d/mario-nmap
+  ```
 
 - **Verifica dei permessi effettivi**:
 
+  ```bash
   sudo -l -U mario                     # elenca i comandi concessi/negati a mario
   groups mario                         # verifica che mario NON sia nel gruppo sudo
   sudo -iu mario                       # entra come mario per testare i comandi consentiti e negati
+  ```
 
 ### Sintassi di una regola `sudoers`
 
+```sudoers
 utente   HOST=(RUNAS_USER:RUNAS_GROUP)   [NOPASSWD:]   COMANDO1, COMANDO2
+```
 
 - `utente` (o `%gruppo` per un gruppo).
 - `ALL=(root)` significa su qualsiasi host, eseguibile come `root`.
@@ -392,7 +426,9 @@ utente   HOST=(RUNAS_USER:RUNAS_GROUP)   [NOPASSWD:]   COMANDO1, COMANDO2
   - Il percorso del binario e gli argomenti vengono valutati **separatamente** (non puoi mettere comando e argomenti in un'unica regex).
   - Esempio (dalla man page `man sudoers`):
 
+    ```sudoers
     john ALL=(root) /usr/bin/passwd ^[a-zA-Z0-9_]+$, !/usr/bin/passwd root
+    ```
 
 - **Attenzione ai bypass comuni**:
   - Wildcard `*` in `sudoers` matcha anche `/` e spazi! Scrivere `/usr/bin/cat /var/log/*` permette `sudo cat /var/log/../etc/shadow` o `sudo cat /var/log/syslog /etc/shadow`. Con le regex si evita facilmente.
@@ -407,27 +443,35 @@ Senza password su GRUB, chiunque abbia accesso fisico (o alla console della VM) 
 ### Procedura completa su Debian 13
 1. **Generare l'hash PBKDF2 della password**:
 
+   ```bash
    grub-mkpasswd-pbkdf2
+   ```
 
    Copia tutta la stringa che inizia con `grub.pbkdf2.sha512.10000....`.
 2. **Configurare superuser e password** in `/etc/grub.d/40_custom`:
 
+   ```bash
    cat << 'EOF' | sudo tee -a /etc/grub.d/40_custom
    set superusers="admin"
    password_pbkdf2 admin grub.pbkdf2.sha512.10000.<INCOLLA_HASH_QUI>
    EOF
    sudo chmod 700 /etc/grub.d/40_custom
+   ```
 
 3. **Consentire l'avvio normale senza password, bloccando solo la modifica dei parametri (`e`) e la console GRUB (`c`)** *(opzionale ma spesso voluto)*:
    In `/etc/grub.d/10_linux`, individua la riga `CLASS=...` e aggiungi `--unrestricted`:
 
+   ```bash
    CLASS="--class gnu-linux --class gnu --class os --unrestricted"
+   ```
 
    *(Senza `--unrestricted`, GRUB chiederà la password anche per l'avvio standard del SO.)*
 4. **Rigenerare la configurazione di GRUB e proteggere il file**:
 
+   ```bash
    sudo update-grub
    sudo chmod 600 /boot/grub/grub.cfg
+   ```
 
 ---
 
@@ -436,10 +480,12 @@ Senza password su GRUB, chiunque abbia accesso fisico (o alla console della VM) 
 ### Logging (`journald` + `/var/log`)
 - **Journald** cattura automaticamente `stdout` e `stderr` dei servizi systemd e i messaggi del kernel:
 
+  ```bash
   journalctl -u ssh                    # log di un servizio specifico
   journalctl -u nginx -f               # segue i log in tempo reale
   journalctl -p err -b                 # solo errori dall'ultimo boot
   journalctl --since "1 hour ago"      # filtra per tempo
+  ```
 
 - **File di log tradizionali** in `/var/log/` (es. `/var/log/auth.log`, `/var/log/syslog`, `/var/log/apache2/`, `/var/log/nginx/`):
   - Gestiti e compressi periodicamente da **`logrotate`** (`/etc/logrotate.conf`, `/etc/logrotate.d/`).
@@ -448,6 +494,7 @@ Senza password su GRUB, chiunque abbia accesso fisico (o alla console della VM) 
 
 ### Ispezione Processi e File Descriptor (`ps`, `lsof`)
 
+```bash
 ps aux                               # tutti i processi con utente, PID, comando
 ps -ef --forest                      # albero dei processi
 sudo lsof +D /var/log                # TUTTI i processi con file descriptor aperti dentro /var/log (ricorsivo)
@@ -456,14 +503,17 @@ sudo lsof -p <PID>                   # file e socket aperti da uno specifico PID
 sudo lsof -u <utente>                # file aperti da uno specifico utente
 sudo lsof -i :80                     # processi che usano la porta 80
 sudo lsof -i -P -n                   # tutte le connessioni/porte di rete aperte
+```
 
 ### Porte Aperte e Binding (`ss` / `netstat`)
 Dalle slide (`06_Linux-Security-Base.pdf`):
 - Le porte di rete sono il principale punto di ingresso degli attacchi: chiudere i servizi non necessari **anche se c'è un firewall** (*defense in depth*).
 - Preferire il binding su **`127.0.0.1`** (loopback) anziché **`0.0.0.0`** per servizi che devono essere raggiungibili solo localmente.
 
+```bash
 sudo ss -tulnp                       # comando moderno (presente di default su Debian 13)
 sudo netstat -tulnp                  # comando classico citato nelle slide (pacchetto net-tools)
+```
 
 Significato dei flag: `-t` (TCP), `-u` (UDP), `-l` (listening), `-n` (porte/IP numerici senza DNS), `-p` (PID e nome processo).
 
@@ -477,32 +527,40 @@ Dalle slide (`06_Linux-Security-Base.pdf` e `095_2_cryptographicApplications_TLS
 - L'autenticazione con password è attiva di default ma è molto più debole dell'autenticazione a **chiave pubblica** (`ssh-keygen -t ed25519`, `ssh-copy-id utente@host`, file `~/.ssh/authorized_keys` con permessi `600` e `~/.ssh` con `700`).
 - Direttive di hardening consigliate in `/etc/ssh/sshd_config` (o `/etc/ssh/sshd_config.d/99-hardening.conf`):
 
+  ```sshdconfig
   PermitRootLogin no
   PasswordAuthentication no
   PubkeyAuthentication yes
   PermitEmptyPasswords no
   AllowUsers mario admin
   MaxAuthTries 3
+  ```
 
 - Test e applicazione (senza chiudere la sessione SSH corrente finché non si testa in un secondo terminale!):
 
+  ```bash
   sudo sshd -t
   sudo systemctl reload ssh
+  ```
 
 - *Nota dalle slide*: SSH supporta anche tunneling (`-L` local port forwarding, `-R` remote port forwarding) e trasferimento file (`scp`, `sftp`).
 
 ### Parametri Kernel di Sicurezza citati nelle slide (`sysctl`)
 1. **SYN Cookies** (protezione da SYN flood, `080_networkSecurity_firewalls_antiDDoS_HA.pdf`):
 
+   ```bash
    cat /proc/sys/net/ipv4/tcp_syncookies        # verifica (1 = attivo)
    sudo sysctl -w net.ipv4.tcp_syncookies=1     # attiva a runtime
    # Persistente in /etc/sysctl.d/99-hardening.conf:
    # net.ipv4.tcp_syncookies = 1
+   ```
 
 2. **ASLR – Address Space Layout Randomization** (mitigazione buffer overflow, `035_vulnerabiliySoftware_bufferOverflow.pdf`):
 
+   ```bash
    cat /proc/sys/kernel/randomize_va_space      # 0=disabilitato, 1=parziale, 2=completo (default sicuro)
    sudo sysctl -w kernel.randomize_va_space=2
+   ```
 
 3. **Applicare file sysctl**: `sudo sysctl --system`.
 
@@ -520,9 +578,11 @@ Nel contesto dell'hardening Linux è fondamentale comprendere il modello di sicu
 ### Audit e Hardening Docker
 - **Verificare chi può controllare Docker**:
 
+  ```bash
   getent group docker
   ls -la /var/run/docker.sock
   id <utente>
+  ```
 
 - **Contromisure difensive**:
   1. **Rimuovere utenti non amministratori dal gruppo `docker`**: `sudo gpasswd -d <utente> docker`.
@@ -550,6 +610,7 @@ Su Debian 13, il comando `iptables` utilizza come backend moderno **`iptables-nf
 
 #### Flusso dei pacchetti nella tabella `filter`
 
+```text
                         [Pacchetto in ingresso da rete]
                                        │
                               (Decisione di Routing)
@@ -570,6 +631,7 @@ Su Debian 13, il comando `iptables` utilizza come backend moderno **`iptables-nf
                        └───────────────┬─────────────────┘
                                        ▼
                         [Pacchetto in uscita su rete]
+```
 
 - **`INPUT`**: traffico destinato alla macchina stessa (es. qualcuno si connette al nostro server SSH o webserver).
 - **`OUTPUT`**: traffico generato dalla macchina stessa (es. un utente sulla macchina naviga su Internet, oppure il webserver invia la risposta HTTP al client).
@@ -600,6 +662,7 @@ Un firewall **stateful** tiene traccia delle connessioni attive (tupla `<src_ip,
 
 #### Gestione e Ispezione
 
+```bash
 sudo iptables -L -n -v --line-numbers     # elenca regole filter con contatori e numeri di riga (no DNS)
 sudo iptables -t nat -L -n -v             # elenca regole della tabella nat
 sudo iptables -S                          # stampa le regole nel formato dei comandi
@@ -607,13 +670,16 @@ sudo iptables -F                          # svuota (--flush) tutte le regole del
 sudo iptables -X                          # elimina eventuali catene utente vuote
 sudo iptables -P INPUT DROP               # imposta policy di default di INPUT a DROP
 sudo iptables -P INPUT ACCEPT             # imposta policy di default di INPUT a ACCEPT
+```
 
 #### Inserimento e Rimozione Regole
 
+```bash
 sudo iptables -A INPUT ...                # append (aggiunge in fondo alla catena)
 sudo iptables -I INPUT 1 ...              # insert (inserisce alla posizione 1, in cima!)
 sudo iptables -D INPUT 3                  # delete (elimina la regola numero 3 della catena INPUT)
 sudo iptables -D INPUT -p tcp --dport 80 -j ACCEPT   # elimina per specifica esatta
+```
 
 #### Parametri di Match più usati
 | Parametro | Significato | Esempio |
@@ -643,8 +709,10 @@ sudo iptables -D INPUT -p tcp --dport 80 -j ACCEPT   # elimina per specifica esa
      4. **Per ultimo** imposta `-P INPUT DROP` (e/o `-P OUTPUT DROP`, `-P FORWARD DROP`).
 2. **Permetti sempre il traffico su loopback (`lo`)**: molti servizi locali (DNS locale, DB, IPC) comunicano su `127.0.0.1`.
 
+   ```bash
    sudo iptables -A INPUT -i lo -j ACCEPT
    sudo iptables -A OUTPUT -o lo -j ACCEPT
+   ```
 
 3. **Differenza tra `INPUT` e `OUTPUT` quando blocchi la navigazione**:
    - Se `OUTPUT` ha policy `ACCEPT`, gli utenti locali possono uscire verso Internet.
@@ -655,12 +723,14 @@ sudo iptables -D INPUT -p tcp --dport 80 -j ACCEPT   # elimina per specifica esa
 #### A. Configurazione base di un host (slide `071`)
 Blocca tutto in ingresso tranne le risposte alle connessioni iniziate dall'host stesso (e loopback):
 
+```bash
 sudo iptables -F
 sudo iptables -A INPUT -i lo -j ACCEPT
 sudo iptables -A INPUT -m conntrack --ctstate ESTABLISHED,RELATED -j ACCEPT
 sudo iptables -P INPUT DROP
 sudo iptables -P FORWARD DROP
 sudo iptables -P OUTPUT ACCEPT
+```
 
 #### B. Firewall con DMZ (slide `071` e `080`)
 Scenario con 3 interfacce sul firewall: `eth0` = Intranet, `eth1` = DMZ, `eth2` = Internet.  
@@ -671,17 +741,21 @@ Policy dalla matrice delle slide:
 - Tutte le risposte: permesse tramite `ESTABLISHED,RELATED`
 - Tutto il resto (es. Internet → Intranet, DMZ → Intranet): **bloccato** (`FORWARD DROP`)
 
+```bash
 sudo iptables -F FORWARD
 sudo iptables -A FORWARD -m conntrack --ctstate ESTABLISHED,RELATED -j ACCEPT
 sudo iptables -A FORWARD -i eth0 -o eth1 -m conntrack --ctstate NEW -j ACCEPT
 sudo iptables -A FORWARD -i eth0 -o eth2 -m conntrack --ctstate NEW -j ACCEPT
 sudo iptables -A FORWARD -i eth2 -o eth1 -p tcp -m multiport --dports 80,443 -m conntrack --ctstate NEW -j ACCEPT
 sudo iptables -P FORWARD DROP
+```
 
 #### C. Transparent Web Proxy con Netfilter (esercizio citato in slide `085`)
 Per intercettare il traffico HTTP (porta 80) proveniente dalla rete interna (`eth0`) e redirigerlo trasparentemente verso un proxy locale (es. Squid sulla porta `3128`):
 
+```bash
 sudo iptables -t nat -A PREROUTING -i eth0 -p tcp --dport 80 -j REDIRECT --to-port 3128
+```
 
 ### 11.6 Salvataggio e Persistenza delle Regole su Debian 13
 
@@ -689,14 +763,18 @@ Le regole `iptables` vivono **solo in RAM** e spariscono al riavvio se non vengo
 
 #### Salvataggio e ripristino manuale (citati nelle slide)
 
+```bash
 sudo iptables-save > /etc/iptables.rules       # salva configurazione attuale su file
 sudo iptables-restore < /etc/iptables.rules    # ricarica da file
+```
 
 #### Persistenza automatica al boot su Debian
 
+```bash
 sudo apt update && sudo apt install -y iptables-persistent
 sudo netfilter-persistent save                 # salva in /etc/iptables/rules.v4 e rules.v6
 sudo netfilter-persistent reload               # ricarica le regole salvate
+```
 
 *(In alternativa `sudo sh -c "iptables-save > /etc/iptables/rules.v4"` se `iptables-persistent` è già installato.)*
 
@@ -719,11 +797,13 @@ Uno script Bash è un normale file di testo che contiene i comandi Linux che dig
 
 Struttura minima di ogni script:
 
+```bash
 #!/bin/bash
 set -euo pipefail
 
 # I commenti iniziano con #
 echo "Avvio configurazione..."
+```
 
 Significato delle prime 2 righe:
 - **`#!/bin/bash`** (*shebang*): dice al sistema operativo di eseguire il file usando `/bin/bash`. Deve essere sempre la **prima riga** del file.
@@ -735,6 +815,7 @@ Significato delle prime 2 righe:
 
 ### Come creare, rendere eseguibile ed eseguire uno script
 
+```bash
 # 1. Creare o modificare il file (sull'host in VS Code/editor, oppure nella VM con nano)
 nano es1.sh
 
@@ -749,6 +830,7 @@ bash es1.sh
 
 # 4. Controllare se lo script è terminato senza errori (exit code)
 echo $?    # 0 = tutto OK, diverso da 0 = c'è stato un errore
+```
 
 > **Perché serve `./es1.sh` e non solo `es1.sh`?** Per sicurezza Linux non include la cartella corrente (`.`) nella variabile `$PATH`: scrivendo `./es1.sh` specifichi esplicitamente il percorso relativo del file nella cartella attuale.
 
@@ -758,6 +840,7 @@ Dentro uno script **non puoi usare** `visudo` (per aprire l'editor), `nano`, `vi
 #### Esempio pratico — Esercizio 1 (`sudo` solo per `nmap`) come script Bash
 Invece di lanciare `sudo visudo -f ...` a mano, nello script scrivi il file in `/etc/sudoers.d/` con `tee`, imposti i permessi `440` e verifichi la sintassi con `visudo -cf`:
 
+```bash
 #!/bin/bash
 set -euo pipefail
 
@@ -774,6 +857,7 @@ sudo chmod 440 /etc/sudoers.d/mario-nmap
 
 # Controlla la sintassi (se è sbagliata visudo -cf esce con errore e lo script si ferma)
 sudo visudo -cf /etc/sudoers.d/mario-nmap
+```
 
 *(Versione ancora più prudente per `sudoers`: scrivi prima in `/tmp/mario-nmap`, valida con `sudo visudo -cf /tmp/mario-nmap`, e solo se valido installalo con `sudo install -m 440 -o root -g root /tmp/mario-nmap /etc/sudoers.d/mario-nmap && rm -f /tmp/mario-nmap` — così in caso di errore di sintassi non lasci mai un file rotto in `/etc/sudoers.d/`!)*
 
@@ -781,11 +865,14 @@ sudo visudo -cf /etc/sudoers.d/mario-nmap
 
 - **Variabili** (nessuno spazio attorno a `=`!):
 
+  ```bash
   UTENTE="mario"
   echo "Configuro $UTENTE"
+  ```
 
 - **Scrivere un file multi-riga come root (heredoc + `sudo tee`)** — sostituisce `nano`:
 
+  ```bash
   cat << 'EOF' | sudo tee /etc/systemd/system/demo.service > /dev/null
   [Unit]
   Description=Servizio di esempio
@@ -794,16 +881,21 @@ sudo visudo -cf /etc/sudoers.d/mario-nmap
   [Install]
   WantedBy=multi-user.target
   EOF
+  ```
 
   *(Usando `'EOF'` tra apici singoli, eventuali `$variabili` dentro il testo NON vengono espanse; con `EOF` senza apici invece sì. Usa `tee -a` invece di `tee` per aggiungere in fondo al file senza sovrascriverlo.)*
 
 - **Modificare una riga in un file esistente (`sed -i`)** — sostituisce `nano`:
 
+  ```bash
   sudo sed -i 's/^# minlen = .*/minlen = 8/' /etc/security/pwquality.conf
+  ```
 
 - **Impostare una password senza prompt (`chpasswd`)** — sostituisce `passwd`:
 
+  ```bash
   echo "mario:Password!123" | sudo chpasswd
+  ```
 
 - **Redirect e concatenazione**:
   - `> /dev/null`: nasconde l'output normale (`stdout`), es. per non stampare a video ciò che scrive `tee`.

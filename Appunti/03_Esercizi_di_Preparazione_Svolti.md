@@ -15,34 +15,45 @@ Ogni esercizio include sia il **procedimento manuale** (per capire e testare pas
 ### Procedimento manuale
 1. Verifica il percorso assoluto di `nmap`:
 
+   ```bash
    which nmap
    # Output tipico su Debian 13: /usr/bin/nmap
+   ```
 
 2. Crea un file dedicato in `/etc/sudoers.d/` usando `visudo` (mai modificare a mano senza `visudo`):
 
+   ```bash
    sudo visudo -f /etc/sudoers.d/mario-nmap
+   ```
 
    Inserisci:
 
+   ```sudoers
    mario ALL=(root) /usr/bin/nmap
+   ```
 
    *(Se non vuoi chiedere la password dell'utente aggiungi `NOPASSWD:` prima di `/usr/bin/nmap`.)*
 3. Assicurati dei permessi del file (`visudo` di norma li imposta già):
 
+   ```bash
    sudo chmod 440 /etc/sudoers.d/mario-nmap
    sudo visudo -c
+   ```
 
 ### Versione da script Bash (`es1.sh`)
 
 #### Versione corta (hardcodata — consigliata all'esame)
 
+```bash
 #!/bin/bash
 echo "mario ALL=(root) /usr/bin/nmap" | sudo tee /etc/sudoers.d/mario-nmap
 sudo chmod 440 /etc/sudoers.d/mario-nmap
 sudo visudo -cf /etc/sudoers.d/mario-nmap
+```
 
 #### Versione con variabili (più riutilizzabile)
 
+```bash
 #!/bin/bash
 UTENTE="mario"
 NMAP_PATH=$(which nmap)
@@ -50,72 +61,93 @@ NMAP_PATH=$(which nmap)
 echo "$UTENTE ALL=(root) $NMAP_PATH" | sudo tee /etc/sudoers.d/$UTENTE-nmap
 sudo chmod 440 /etc/sudoers.d/$UTENTE-nmap
 sudo visudo -cf /etc/sudoers.d/$UTENTE-nmap
+```
 
 ### Verifica
 
+```bash
 sudo -l -U mario
 su - mario
 sudo nmap -sn 127.0.0.1     # DEVE funzionare
 sudo ls /root               # DEVE essere negato
+```
 
 ---
 
-## Esercizio 2 — Configurare `sudo` per un comando escludendo un parametro (es. `nmap` ma NON `nmap -p`)
-
-**Obiettivo**: consentire `nmap` all'utente `mario`, ma impedire l'uso del parametro `-p` (es. `nmap -p 80 ...`, `nmap 127.0.0.1 -p 22`, `nmap -p80 ...`, `nmap -p- ...`).
+## Esercizio 2 — Configurare `sudo` per un comando filtrando i parametri (3 varianti)
 
 Su Debian 12/13 `sudo` (≥ 1.9.10) supporta le **espressioni regolari POSIX ERE** negli argomenti, racchiuse tra `^` e `$`.  
 Ricorda due regole chiave di `sudoers`:
 - **Vince l'ultima regola che matcha** → la negazione (`!`) va messa **dopo** la regola che autorizza.
-- Le regex `sudoers` sono **POSIX ERE** (come `grep -E`), quindi **non** usare lookahead PCRE `(?!...)`; usa invece una regola permissiva seguita da una negazione con regex.
+- Negli script usa gli **apici singoli `'...'`** dentro `echo`, così Bash non interpreta `$` o `!` nella regex.
 
-### Procedimento manuale
-1. Modifica il file sudoers con `visudo`:
+### Variante A — Senza UNO specifico parametro (es. sì `nmap`, ma NON `nmap -p`)
+- Regola manuale (`sudo visudo -f /etc/sudoers.d/mario-nmap`):
 
-   sudo visudo -f /etc/sudoers.d/mario-nmap
+  ```sudoers
+  mario ALL=(root) /usr/bin/nmap, !/usr/bin/nmap ^.*-p.*$
+  ```
 
-   Inserisci:
+  *(Se vuoi evitare di bloccare anche un hostname che contiene `-p` nel nome tipo `my-pc.local`, usa `^(.* )?-p.*$`.)*
 
-   mario ALL=(root) /usr/bin/nmap, !/usr/bin/nmap ^(.*[[:space:]])?-p([[:space:]]|[0-9,-].*)?$
+- **Script Bash (`es2_senza_parametro.sh`)**:
 
-   **Come funziona la regex**:
-   - `^(.*[[:space:]])?` → `-p` può trovarsi sia come primo argomento, sia dopo altri argomenti separato da uno spazio (es. `nmap 127.0.0.1 -p 80`).
-   - `-p([[:space:]]|[0-9,-].*)?$` → intercetta `-p`, `-p 80`, `-p80`, `-p 22,80`, `-p-`, senza bloccare per sbaglio hostname tipo `my-pc.local`.
-   - *(Versione più stretta se vuoi bloccare qualsiasi flag che inizi per `-p`: `!/usr/bin/nmap ^(.*[[:space:]])?-p.*$`.)*
+  ```bash
+  #!/bin/bash
+  echo 'mario ALL=(root) /usr/bin/nmap, !/usr/bin/nmap ^.*-p.*$' | sudo tee /etc/sudoers.d/mario-nmap
+  sudo chmod 440 /etc/sudoers.d/mario-nmap
+  sudo visudo -cf /etc/sudoers.d/mario-nmap
+  ```
 
-2. **Nota di sicurezza (approccio allowlist)**: se invece si vuole permettere *solo* target IP/hostname senza alcun flag, è ancora più sicuro usare una regex positiva (allowlist):
+- **Verifica**: `sudo nmap 127.0.0.1` e `sudo nmap -sV 127.0.0.1` → **OK**; `sudo nmap -p 80 127.0.0.1` e `sudo nmap 127.0.0.1 -p 80` → **NEGATO**.
 
-   mario ALL=(root) /usr/bin/nmap ^[0-9a-zA-Z.:/-]+$
+### Variante B — Senza NESSUN parametro
+Ci sono due casi possibili:
 
-### Versione da script Bash (`es2.sh`)
+1. **Nessun argomento in assoluto** (solo il comando nudo `sudo nmap`, usando `""` in `sudoers`):
 
-#!/bin/bash
-set -euo pipefail
+   ```bash
+   #!/bin/bash
+   echo 'mario ALL=(root) /usr/bin/nmap ""' | sudo tee /etc/sudoers.d/mario-nmap
+   sudo chmod 440 /etc/sudoers.d/mario-nmap
+   sudo visudo -cf /etc/sudoers.d/mario-nmap
+   ```
 
-UTENTE="mario"
+   - **Verifica**: `sudo nmap` → **OK**; `sudo nmap 127.0.0.1` e `sudo nmap -p 80 127.0.0.1` → **NEGATO**.
 
-if ! command -v nmap >/dev/null 2>&1; then
-    DEBIAN_FRONTEND=noninteractive sudo apt-get update
-    DEBIAN_FRONTEND=noninteractive sudo apt-get install -y nmap
-fi
+2. **Sì target IP/host, ma NESSUN flag con `-`** (es. `sudo nmap 127.0.0.1` OK, ma qualsiasi `-p`, `-sV`, `-sS` negato):
 
-sudo gpasswd -d "$UTENTE" sudo 2>/dev/null || true
+   ```bash
+   #!/bin/bash
+   echo 'mario ALL=(root) /usr/bin/nmap, !/usr/bin/nmap ^.*-.*$' | sudo tee /etc/sudoers.d/mario-nmap
+   sudo chmod 440 /etc/sudoers.d/mario-nmap
+   sudo visudo -cf /etc/sudoers.d/mario-nmap
+   ```
 
-NMAP_PATH=$(which nmap)
-printf '%s ALL=(root) %s, !%s ^(.*[[:space:]])?-p([[:space:]]|[0-9,-].*)?$\n' "$UTENTE" "$NMAP_PATH" "$NMAP_PATH" \
-    | sudo tee "/etc/sudoers.d/${UTENTE}-nmap" > /dev/null
-sudo chmod 440 "/etc/sudoers.d/${UTENTE}-nmap"
-sudo visudo -cf "/etc/sudoers.d/${UTENTE}-nmap"
+   - **Verifica**: `sudo nmap 127.0.0.1` → **OK**; `sudo nmap -sV 127.0.0.1` e `sudo nmap -p 80 127.0.0.1` → **NEGATO**.
 
-### Verifica
+### Variante C — SOLO con uno specifico parametro
+1. **Parametro specifico + target libero** (es. può eseguire SOLO `sudo nmap -sV <target>`):
 
-sudo visudo -c
-su - mario
-sudo nmap 127.0.0.1            # OK
-sudo nmap -sV 127.0.0.1        # OK
-sudo nmap -p 80 127.0.0.1      # NEGATO
-sudo nmap 127.0.0.1 -p 80      # NEGATO
-sudo nmap -p80 127.0.0.1       # NEGATO
+   ```bash
+   #!/bin/bash
+   echo 'mario ALL=(root) /usr/bin/nmap ^-sV [0-9a-zA-Z.:/-]+$' | sudo tee /etc/sudoers.d/mario-nmap
+   sudo chmod 440 /etc/sudoers.d/mario-nmap
+   sudo visudo -cf /etc/sudoers.d/mario-nmap
+   ```
+
+   - **Verifica**: `sudo nmap -sV 127.0.0.1` → **OK**; `sudo nmap 127.0.0.1` e `sudo nmap -p 80 127.0.0.1` → **NEGATO**.
+
+2. **Comando + argomenti completamente fissi** (es. può eseguire SOLO quell'esatto comando `sudo nmap -sn 127.0.0.1`):
+
+   ```bash
+   #!/bin/bash
+   echo 'mario ALL=(root) /usr/bin/nmap -sn 127.0.0.1' | sudo tee /etc/sudoers.d/mario-nmap
+   sudo chmod 440 /etc/sudoers.d/mario-nmap
+   sudo visudo -cf /etc/sudoers.d/mario-nmap
+   ```
+
+   - **Verifica**: `sudo nmap -sn 127.0.0.1` → **OK**; qualsiasi altro argomento → **NEGATO**.
 
 ---
 
@@ -125,13 +157,17 @@ sudo nmap -p80 127.0.0.1       # NEGATO
 
 ### Procedimento manuale
 
+```bash
 find / -type f -perm -4000 2>/dev/null
+```
 
 Variante più dettagliata (mostra permessi, proprietario, gruppo, dimensione):
 
+```bash
 find / -type f -perm -4000 -ls 2>/dev/null
 # oppure solo quelli di proprietà di root e anche eseguibili:
 find / -type f -user root -perm -4000 -executable 2>/dev/null
+```
 
 **Cosa ricordare**:
 - `-perm -4000` (con il `-` davanti!) significa "almeno il bit SUID impostato". Senza `-` cercherebbe permessi esattamente `4000` (`---S------`).
@@ -140,11 +176,13 @@ find / -type f -user root -perm -4000 -executable 2>/dev/null
 
 ### Versione da script Bash (`es3.sh`)
 
+```bash
 #!/bin/bash
 set -euo pipefail
 
 # Nota: || true evita che set -e fallisca se find incontra file virtuali di /proc spariti durante la scansione
 sudo find / -type f -perm -4000 2>/dev/null || true
+```
 
 ---
 
@@ -154,22 +192,30 @@ sudo find / -type f -perm -4000 2>/dev/null || true
 
 ### Procedimento manuale
 
+```bash
 find / -type f -perm -2000 2>/dev/null
+```
 
 Con dettagli completi:
 
+```bash
 find / -type f -perm -2000 -ls 2>/dev/null
+```
 
 Per cercare **entrambi** (SUID o SGID) in un solo comando:
 
+```bash
 find / -type f \( -perm -4000 -o -perm -2000 \) -ls 2>/dev/null
+```
 
 ### Versione da script Bash (`es4.sh`)
 
+```bash
 #!/bin/bash
 set -euo pipefail
 
 sudo find / -type f -perm -2000 2>/dev/null || true
+```
 
 ---
 
@@ -180,10 +226,13 @@ sudo find / -type f -perm -2000 2>/dev/null || true
 ### Procedimento manuale
 1. Gli unit file personalizzati vanno **sempre** in `/etc/systemd/system/` (mai modificare `/lib/systemd/system/`):
 
+   ```bash
    sudo nano /etc/systemd/system/demo-net.service
+   ```
 
    Contenuto dello unit file:
 
+   ```ini
    [Unit]
    Description=Servizio di rete dimostrativo per laboratorio systemd
    After=network.target
@@ -204,21 +253,27 @@ sudo find / -type f -perm -2000 2>/dev/null || true
 
    [Install]
    WantedBy=multi-user.target
+   ```
 
 2. Ricaricare systemd, abilitare e avviare il servizio:
 
+   ```bash
    sudo systemctl daemon-reload
    sudo systemctl enable --now demo-net.service
+   ```
 
 3. Verificare stato, porta aperta e connettività:
 
+   ```bash
    systemctl status demo-net.service
    journalctl -u demo-net.service -n 20
    sudo ss -tulnp | grep 9090
    curl http://127.0.0.1:9090
+   ```
 
 ### Versione da script Bash (`es5.sh` — servizio dimostrativo innocuo)
 
+```bash
 #!/bin/bash
 set -euo pipefail
 
@@ -245,21 +300,26 @@ EOF
 
 sudo systemctl daemon-reload
 sudo systemctl enable --now demo-net.service
+```
 
 ### Analisi Hardening: rilevare e bonificare servizi di rete sospetti
 - **Rischio**: esporre una shell interattiva su una porta di rete in ascolto su `0.0.0.0` (senza autenticazione e senza cifratura) consente a chiunque sulla rete l'esecuzione arbitraria di comandi; inoltre, se nello unit file manca `User=`, systemd avvia il processo come **`root`**, trasformandolo in una backdoor persistente ad ogni riavvio.
 - **Come rilevare servizi sospetti all'esame**:
 
+  ```bash
   sudo ss -tulnp                                    # cerca porte aperte inattese e relativi PID
   systemctl list-unit-files --type=service          # elenca i servizi abilitati al boot
   ls -la /etc/systemd/system/                       # controlla unit file custom
   systemctl cat <nome-servizio>.service             # ispeziona il contenuto dello unit file
+  ```
 
 - **Come bonificare e rimuovere uno unit file non autorizzato (anche via script)**:
 
+  ```bash
   sudo systemctl disable --now <nome-servizio>.service
   sudo rm -f /etc/systemd/system/<nome-servizio>.service
   sudo systemctl daemon-reload
+  ```
 
 ---
 
@@ -270,25 +330,33 @@ sudo systemctl enable --now demo-net.service
 ### Procedimento manuale
 1. Installa il modulo `pam_pwquality` su Debian 13:
 
+   ```bash
    sudo apt update
    sudo apt install -y libpam-pwquality
+   ```
 
    L'installazione aggiorna automaticamente `/etc/pam.d/common-password` inserendo la riga con `pam_pwquality.so`:
 
+   ```bash
    grep pwquality /etc/pam.d/common-password
    # Atteso: password requisite pam_pwquality.so retry=3
+   ```
 
 2. Configura i requisiti in `/etc/security/pwquality.conf`:
 
+   ```bash
    sudo nano /etc/security/pwquality.conf
+   ```
 
    Imposta (decommentando o aggiungendo in fondo):
 
+   ```ini
    minlen = 8
    ucredit = -1
    lcredit = -1
    ocredit = -1
    enforce_for_root
+   ```
 
    - `minlen = 8`: lunghezza minima 8 caratteri.
    - `ucredit = -1`: almeno 1 maiuscola (*segno negativo obbligatorio!*).
@@ -298,6 +366,7 @@ sudo systemctl enable --now demo-net.service
 
 ### Versione da script Bash (`es6.sh`)
 
+```bash
 #!/bin/bash
 set -euo pipefail
 
@@ -311,15 +380,18 @@ lcredit = -1
 ocredit = -1
 enforce_for_root
 EOF
+```
 
 ### Verifica
 
+```bash
 su - mario
 passwd
 # Prova "ciao1234"    -> RIFIUTATA (mancano maiuscola e simbolo)
 # Prova "Ciao1234"    -> RIFIUTATA (manca simbolo)
 # Prova "Ci@o12"      -> RIFIUTATA (meno di 8 caratteri)
 # Prova "Cia0!Test"   -> ACCETTATA
+```
 
 ---
 
@@ -330,40 +402,55 @@ passwd
 ### Procedimento manuale
 1. Genera l'hash PBKDF2 della password:
 
+   ```bash
    grub-mkpasswd-pbkdf2
+   ```
 
    Inserisci la password scelta e copia l'intera stringa `grub.pbkdf2.sha512.10000....`.
 
 2. Aggiungi il superuser e l'hash a `/etc/grub.d/40_custom`:
 
+   ```bash
    sudo nano /etc/grub.d/40_custom
+   ```
 
    Aggiungi in fondo:
 
+   ```text
    set superusers="admin"
    password_pbkdf2 admin grub.pbkdf2.sha512.10000.<INCOLLA_QUI_HASH_COMPLETO>
+   ```
 
    Proteggi il file in lettura:
 
+   ```bash
    sudo chmod 700 /etc/grub.d/40_custom
+   ```
 
 3. Permetti l'avvio **normale** (parametri standard) senza password, bloccando solo la modifica dei parametri (`e`) e la shell GRUB (`c`):
 
+   ```bash
    sudo nano /etc/grub.d/10_linux
+   ```
 
    Trova la riga `CLASS=...` e aggiungi `--unrestricted`:
 
+   ```bash
    CLASS="--class gnu-linux --class gnu --class os --unrestricted"
+   ```
 
    *(Se invece vuoi chiedere la password anche per il boot normale, salta il punto 3.)*
 
 4. Rigenera `/boot/grub/grub.cfg` e proteggilo:
 
+   ```bash
    sudo update-grub
    sudo chmod 600 /boot/grub/grub.cfg
+   ```
 
 ### Versione da script Bash (`es7.sh`)
 
+```bash
 #!/bin/bash
 set -euo pipefail
 
@@ -389,6 +476,7 @@ fi
 
 sudo update-grub
 sudo chmod 600 /boot/grub/grub.cfg
+```
 
 ### Verifica
 Riavvia la VM (`sudo reboot`), al menu di GRUB:
@@ -403,12 +491,16 @@ Riavvia la VM (`sudo reboot`), al menu di GRUB:
 
 ### Procedimento manuale
 
+```bash
 sudo chown -R root:root /var/log
 sudo chmod 700 /var/log
+```
 
 Per rendere restrittivi anche i file e le sottodirectory già presenti al suo interno:
 
+```bash
 sudo chmod -R go-rwx /var/log
+```
 
 **Attenzione (dettaglio pratico su Debian)**:
 - Impostando `chmod 700 /var/log` (`drwx------` con proprietario `root:root`), grazie all'algoritmo di access control Unix (serve il bit `x` su tutte le directory del path), nessun processo non privilegiato potrà più attraversare `/var/log` né leggerne i file.
@@ -416,18 +508,22 @@ sudo chmod -R go-rwx /var/log
 
 ### Versione da script Bash (`es8.sh`)
 
+```bash
 #!/bin/bash
 set -euo pipefail
 
 sudo chown root:root /var/log
 sudo chmod 700 /var/log
 sudo chmod -R go-rwx /var/log
+```
 
 ### Verifica
 
+```bash
 ls -ld /var/log
 su - mario -c "ls /var/log"            # DEVE dare Permission denied
 su - mario -c "cat /var/log/auth.log"  # DEVE dare Permission denied
+```
 
 ---
 
@@ -438,11 +534,15 @@ su - mario -c "cat /var/log/auth.log"  # DEVE dare Permission denied
 ### Procedimento manuale
 1. Apri un file dedicato con `visudo`:
 
+   ```bash
    sudo visudo -f /etc/sudoers.d/mario-logs
+   ```
 
 2. **Soluzione sicura con regex** (evita i classici bypass!):
 
+   ```sudoers
    mario ALL=(root) /usr/bin/cat ^/var/log/[a-zA-Z0-9_./-]+$, !/usr/bin/cat ^.*\.\..*$
+   ```
 
    **Perché NON scrivere semplicemente `/usr/bin/cat /var/log/*`?**
    - In `sudoers`, il wildcard `*` matcha anche gli **spazi** e `..`!
@@ -453,6 +553,7 @@ su - mario -c "cat /var/log/auth.log"  # DEVE dare Permission denied
 
 ### Versione da script Bash (`es9.sh`)
 
+```bash
 #!/bin/bash
 set -euo pipefail
 
@@ -466,15 +567,18 @@ printf '%s ALL=(root) %s ^/var/log/[a-zA-Z0-9_./-]+$, !%s ^.*\\.\\..*$\n' "$UTEN
     | sudo tee "/etc/sudoers.d/${UTENTE}-logs" > /dev/null
 sudo chmod 440 "/etc/sudoers.d/${UTENTE}-logs"
 sudo visudo -cf "/etc/sudoers.d/${UTENTE}-logs"
+```
 
 ### Verifica
 
+```bash
 sudo visudo -c
 su - mario
 sudo cat /var/log/apt/history.log           # OK (o un altro file esistente in /var/log/)
 sudo cat /var/log/../etc/shadow             # NEGATO
 sudo cat /var/log/apt/history.log /etc/shadow # NEGATO
 sudo cat /etc/shadow                        # NEGATO
+```
 
 ---
 
@@ -485,20 +589,27 @@ sudo cat /etc/shadow                        # NEGATO
 ### Procedimento manuale
 1. Se `lsof` non è installato sulla VM Debian:
 
+   ```bash
    sudo apt update && sudo apt install -y lsof
+   ```
 
 2. Esegui la ricerca **ricorsiva** su tutta `/var/log` (va eseguita con `sudo` per vedere i file descriptor di tutti i processi di `root` e degli altri utenti):
 
+   ```bash
    sudo lsof +D /var/log
+   ```
 
    - `+D /var/log`: scansiona **ricorsivamente** la directory `/var/log` e tutte le sue sottodirectory.
    - `+d /var/log`: scansiona **solo** il primo livello di `/var/log` (non ricorsivo).
    - Per vedere in modo pulito solo i nomi e PID unici dei processi:
 
+     ```bash
      sudo lsof +D /var/log | awk 'NR==1 || !seen[$2]++'
+     ```
 
 ### Versione da script Bash (`es10.sh`)
 
+```bash
 #!/bin/bash
 set -euo pipefail
 
@@ -508,6 +619,7 @@ if ! command -v lsof >/dev/null 2>&1; then
 fi
 
 sudo lsof +D /var/log || true
+```
 
 ---
 
@@ -522,15 +634,19 @@ sudo lsof +D /var/log || true
 
 ### Audit del sistema (cosa controllare in fase di VA)
 
+```bash
 getent group docker            # verifica quali utenti appartengono al gruppo docker
 id <utente>                    # verifica i gruppi di un utente specifico
 ls -la /var/run/docker.sock    # controlla proprietario e permessi del socket
 docker info | grep -i rootless # verifica se Docker gira in modalità rootless
+```
 
 ### Hardening / Rimedi
 1. **Principio del minimo privilegio**: rimuovere dal gruppo `docker` chiunque non debba avere controllo totale dell'host:
 
+   ```bash
    sudo gpasswd -d <utente> docker
+   ```
 
 2. **Rootless Docker**: installare/configurare Docker in modalità *rootless* così che `dockerd` giri con i privilegi di un utente normale.
 3. **User Namespace Remapping (`userns-remap`)**: in `/etc/docker/daemon.json`, rimappare il `root` interno al container su un UID non privilegiato sull'host.
@@ -538,6 +654,7 @@ docker info | grep -i rootless # verifica se Docker gira in modalità rootless
 
 ### Versione da script Bash (`es11_hardening_docker.sh` — audit e rimozione utente dal gruppo `docker`)
 
+```bash
 #!/bin/bash
 set -euo pipefail
 
@@ -551,6 +668,7 @@ ls -la /var/run/docker.sock 2>/dev/null || echo "Socket Docker non presente"
 
 # Rimuove l'utente non amministratore dal gruppo docker
 sudo gpasswd -d "$UTENTE" docker 2>/dev/null || true
+```
 
 ---
 
@@ -560,20 +678,27 @@ sudo gpasswd -d "$UTENTE" docker 2>/dev/null || true
 
 ### Procedimento manuale
 
+```bash
 find /home/mario -type f -perm -0002 2>/dev/null
+```
 
 Con dettagli dei permessi:
 
+```bash
 find /home/mario -type f -perm -0002 -ls 2>/dev/null
+```
 
 Per correggerli (hardening):
 
+```bash
 chmod o-w <percorso_file>
 # oppure in blocco su tutta la home:
 find /home/mario -type f -perm -0002 -exec chmod o-w {} +
+```
 
 ### Versione da script Bash (`es12.sh`)
 
+```bash
 #!/bin/bash
 set -euo pipefail
 
@@ -582,6 +707,7 @@ sudo find "/home/$UTENTE" -type f -perm -0002 2>/dev/null || true
 
 # Se richiesto anche l'hardening automatico (rimozione o+w), decommenta:
 # sudo find "/home/$UTENTE" -type f -perm -0002 -exec chmod o-w {} + 2>/dev/null || true
+```
 
 ---
 
@@ -591,19 +717,26 @@ sudo find "/home/$UTENTE" -type f -perm -0002 2>/dev/null || true
 
 ### Procedimento manuale
 
+```bash
 find /home/mario -type d -perm -0002 2>/dev/null
+```
 
 Con dettagli (e variante per evidenziare quelle particolarmente critiche, ovvero **senza sticky bit**):
 
+```bash
 find /home/mario -type d -perm -0002 -ls 2>/dev/null
 find /home/mario -type d -perm -0002 ! -perm -1000 -ls 2>/dev/null
+```
 
 Per correggerle (hardening):
 
+```bash
 chmod o-w <percorso_cartella>
+```
 
 ### Versione da script Bash (`es13.sh`)
 
+```bash
 #!/bin/bash
 set -euo pipefail
 
@@ -612,6 +745,7 @@ sudo find "/home/$UTENTE" -type d -perm -0002 2>/dev/null || true
 
 # Se richiesto anche l'hardening automatico (rimozione o+w), decommenta:
 # sudo find "/home/$UTENTE" -type d -perm -0002 -exec chmod o-w {} + 2>/dev/null || true
+```
 
 ---
 
@@ -621,15 +755,18 @@ sudo find "/home/$UTENTE" -type d -perm -0002 2>/dev/null || true
 
 ### Procedimento manuale
 
+```bash
 sudo useradd -m -s /bin/bash tempuser
 sudo passwd tempuser
 sudo chage -M 1 tempuser
+```
 
 - `-M 1`: imposta il numero massimo di giorni di validità della password (`max` in `/etc/shadow`) a **1 giorno**.
 - *(Opzionale)* `-W 0`: nessun giorno di preavviso, oppure `-d 0` se vuoi forzare il cambio immediato al primo login.
 
 ### Versione da script Bash (`es14.sh`)
 
+```bash
 #!/bin/bash
 set -euo pipefail
 
@@ -643,13 +780,16 @@ fi
 
 echo "${NUOVO_UTENTE}:${PASSWORD}" | sudo chpasswd
 sudo chage -M 1 "$NUOVO_UTENTE"
+```
 
 ### Verifica
 
+```bash
 sudo chage -l tempuser
 # Controlla la riga "Maximum number of days between password change : 1"
 sudo grep tempuser /etc/shadow
 # Il 5° campo (max) deve valere 1
+```
 
 ---
 
@@ -659,6 +799,7 @@ sudo grep tempuser /etc/shadow
 
 ### Versione da script Bash (`es15.sh`) — valida anche eseguendo i comandi a mano
 
+```bash
 #!/bin/bash
 set -euo pipefail
 
@@ -677,10 +818,13 @@ sudo iptables -A INPUT -p tcp --dport 22 -m conntrack --ctstate NEW,ESTABLISHED 
 sudo iptables -P INPUT DROP
 sudo iptables -P FORWARD DROP
 sudo iptables -P OUTPUT ACCEPT
+```
 
 ### Verifica
 
+```bash
 sudo iptables -L -n -v --line-numbers
+```
 
 ---
 
@@ -690,6 +834,7 @@ sudo iptables -L -n -v --line-numbers
 
 ### Versione da script Bash (`es16.sh`) — valida anche eseguendo i comandi a mano
 
+```bash
 #!/bin/bash
 set -euo pipefail
 
@@ -709,6 +854,7 @@ sudo iptables -A INPUT -p tcp -m multiport --dports 80,443 -m conntrack --ctstat
 sudo iptables -P INPUT DROP
 sudo iptables -P FORWARD DROP
 sudo iptables -P OUTPUT ACCEPT
+```
 
 *(In alternativa a `-m multiport --dports 80,443`, puoi scrivere due regole separate con `--dport 80` e `--dport 443`.)*
 
@@ -727,6 +873,7 @@ sudo iptables -P OUTPUT ACCEPT
 
 ### Versione da script Bash (`es17.sh`) — valida anche eseguendo i comandi a mano
 
+```bash
 #!/bin/bash
 set -euo pipefail
 
@@ -751,6 +898,7 @@ sudo iptables -A OUTPUT -m conntrack --ctstate ESTABLISHED,RELATED -j ACCEPT
 sudo iptables -P INPUT DROP
 sudo iptables -P FORWARD DROP
 sudo iptables -P OUTPUT DROP
+```
 
 > **Nota pratica**:
 > - Se hai bisogno di mantenere anche l'accesso SSH in ingresso mentre testi, aggiungi anche `sudo iptables -A INPUT -p tcp --dport 22 -m conntrack --ctstate NEW,ESTABLISHED -j ACCEPT` (la risposta SSH in uscita è già coperta dalla regola `OUTPUT ESTABLISHED,RELATED`).
@@ -766,6 +914,7 @@ sudo iptables -P OUTPUT DROP
 
 ### Versione da script Bash (`es18.sh`) — valida anche eseguendo i comandi a mano
 
+```bash
 #!/bin/bash
 set -euo pipefail
 
@@ -786,14 +935,17 @@ sudo iptables -A INPUT -p tcp --dport 443 -m conntrack --ctstate NEW,ESTABLISHED
 sudo iptables -P INPUT DROP
 sudo iptables -P FORWARD DROP
 sudo iptables -P OUTPUT ACCEPT
+```
 
 ### Persistenza automatica da script per gli esercizi 15–18
 Se l'esame richiede che le regole sopravvivano al riavvio (da aggiungere in fondo allo script **prima** di `OUTPUT DROP` se nell'esercizio 17 devi scaricare il pacchetto da Internet!):
 
+```bash
 echo iptables-persistent iptables-persistent/autosave_v4 boolean true | sudo debconf-set-selections
 echo iptables-persistent iptables-persistent/autosave_v6 boolean true | sudo debconf-set-selections
 DEBIAN_FRONTEND=noninteractive sudo apt-get update
 DEBIAN_FRONTEND=noninteractive sudo apt-get install -y iptables-persistent
 sudo netfilter-persistent save
+```
 
 *(In alternativa manuale: `sudo iptables-save > /etc/iptables.rules` e `sudo iptables-restore < /etc/iptables.rules`.)*
