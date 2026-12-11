@@ -29,6 +29,7 @@ Guida teorico-pratica unificata per la prova di **Hardening** del corso di **Cyb
     - [11.4 Regole pratiche per evitare il blocco SSH](#114-regole-pratiche-per-evitare-il-blocco-ssh)
     - [11.5 Pattern Classici dalle Slide (Host, DMZ, Transparent Proxy)](#115-pattern-classici-dalle-slide-host-dmz-transparent-proxy)
     - [11.6 Salvataggio e Persistenza delle Regole su Debian 13](#116-salvataggio-e-persistenza-delle-regole-su-debian-13)
+12. [Script Bash automatizzati per l'esame: come funzionano e come si eseguono](#12-script-bash-automatizzati-per-lesame-come-funzionano-e-come-si-eseguono)
 
 ---
 
@@ -332,8 +333,43 @@ L'uso diretto del login come `root` è sconsigliato: `sudo` permette **tracciabi
 ### Regole fondamentali per modificare `sudoers`
 - Usa **sempre** `sudo visudo` (oppure `sudo visudo -f /etc/sudoers.d/nomefile`): controlla la sintassi prima di salvare evitando di bloccare `sudo` sul sistema.
 - I file in `/etc/sudoers.d/` devono avere permessi `0440` (`chmod 440`) e proprietario `root:root`, e non devono contenere `.` o `~` nel nome.
-- Verifica sintassi: `sudo visudo -c`.
+- Verifica sintassi: `sudo visudo -c` (oppure `sudo visudo -cf /etc/sudoers.d/nomefile` per un singolo file).
 - Verifica privilegi effettivi di un utente: `sudo -l -U <utente>`.
+
+### Come abilitare un utente a usare `sudo` e configurare regole (pratica)
+
+#### 1) Dare privilegi `sudo` completi a un utente (amministratore)
+Su Debian `/etc/sudoers` contiene già la regola `%sudo ALL=(ALL:ALL) ALL`, quindi basta aggiungere l'utente al gruppo `sudo`:
+
+sudo usermod -aG sudo mario            # aggiunge mario al gruppo sudo (richiede nuovo login di mario)
+sudo gpasswd -d mario sudo             # rimuove mario dal gruppo sudo
+
+In alternativa (o per abilitare `NOPASSWD`), crea un file dedicato in `/etc/sudoers.d/`:
+
+echo "mario ALL=(ALL:ALL) NOPASSWD: ALL" | sudo tee /etc/sudoers.d/mario > /dev/null
+sudo chmod 440 /etc/sudoers.d/mario
+sudo visudo -cf /etc/sudoers.d/mario
+
+#### 2) Configurare `sudo` solo per comandi specifici (minimo privilegio)
+> **Attenzione**: l'utente **NON** deve appartenere al gruppo `sudo` (controlla con `groups mario`), altrimenti eredita i privilegi completi di `%sudo`!
+
+- **Modo interattivo** (apre l'editor controllato da `visudo`):
+
+  sudo visudo -f /etc/sudoers.d/mario-nmap
+  # Inserisci dentro il file:
+  mario ALL=(root) /usr/bin/nmap
+
+- **Modo automatizzato** (pronto per gli script bash dell'esame):
+
+  echo "mario ALL=(root) /usr/bin/nmap" | sudo tee /etc/sudoers.d/mario-nmap > /dev/null
+  sudo chmod 440 /etc/sudoers.d/mario-nmap
+  sudo visudo -cf /etc/sudoers.d/mario-nmap
+
+- **Verifica dei permessi effettivi**:
+
+  sudo -l -U mario                     # elenca i comandi concessi/negati a mario
+  groups mario                         # verifica che mario NON sia nel gruppo sudo
+  sudo -iu mario                       # entra come mario per testare i comandi consentiti e negati
 
 ### Sintassi di una regola `sudoers`
 
@@ -663,3 +699,115 @@ sudo netfilter-persistent save                 # salva in /etc/iptables/rules.v4
 sudo netfilter-persistent reload               # ricarica le regole salvate
 
 *(In alternativa `sudo sh -c "iptables-save > /etc/iptables/rules.v4"` se `iptables-persistent` è già installato.)*
+
+---
+
+## 12. Script Bash automatizzati per l'esame: come funzionano e come si eseguono
+
+All'esame pratico di Hardening consegnerai **un file `.sh` per ogni esercizio** che risolve il problema in modo **completamente automatico** (senza interventi manuali a tastiera), eseguito dalla home (`~`) dell'utente fornito (che ha `sudo NOPASSWD`).
+
+### Cos'è, che estensione usa e come va scritto uno script Bash
+Uno script Bash è un normale file di testo che contiene i comandi Linux che digiteresti a mano nel terminale, eseguiti uno dopo l'altro dall'alto verso il basso.
+
+- **Estensione**: per convenzione si usa **`.sh`** (es. `es1.sh`, `esercizio1.sh`). Su Linux l'estensione non è obbligatoria per il kernel (contano la prima riga `#!/bin/bash` e il permesso `+x`), ma usarla è lo standard e rende chiaro il file.
+- **Fine riga**: usa sempre fine riga Unix (**`LF`**, default su Linux/VS Code). Se un file arriva da Windows con `CRLF`, Linux dà errore `bad interpreter: /bin/bash^M`; si ripara con `sed -i 's/\r$//' es1.sh`.
+- **Regole di scrittura per l'esame**:
+  - Inizia sempre con `#!/bin/bash` (prima riga) e `set -euo pipefail` (seconda riga).
+  - Metti sempre `sudo` davanti ai comandi amministrativi (lo script viene lanciato dalla home `~` dell'utente fornito, che ha `sudo NOPASSWD`).
+  - Metti sempre le variabili tra doppi apici (`"$UTENTE"`, `"$FILE"`) per evitare errori se contengono spazi.
+  - Non usare mai comandi interattivi (`nano`, `vim`, `visudo` senza `-c`, `passwd`, `apt install` senza `-y`).
+
+Struttura minima di ogni script:
+
+#!/bin/bash
+set -euo pipefail
+
+# I commenti iniziano con #
+echo "Avvio configurazione..."
+
+Significato delle prime 2 righe:
+- **`#!/bin/bash`** (*shebang*): dice al sistema operativo di eseguire il file usando `/bin/bash`. Deve essere sempre la **prima riga** del file.
+- **`set -euo pipefail`** (consigliata):
+  - `-e`: ferma subito lo script se un comando restituisce errore (evita di continuare su uno stato rotto).
+  - `-u`: segnala errore se usi una variabile non definita (es. errore di battitura nel nome).
+  - `-o pipefail`: intercetta gli errori anche dentro una pipe (`cmd1 | cmd2`).
+  *(Nota: se un comando può fallire "normalmente" — es. `grep` che non trova nulla — aggiungi `|| true` in fondo alla riga.)*
+
+### Come creare, rendere eseguibile ed eseguire uno script
+
+# 1. Creare o modificare il file (sull'host in VS Code/editor, oppure nella VM con nano)
+nano es1.sh
+
+# 2. Dare il permesso di esecuzione (+x)
+chmod +x es1.sh
+
+# 3. Eseguirlo dalla directory corrente
+./es1.sh
+
+# Alternativa che funziona anche senza chmod +x:
+bash es1.sh
+
+# 4. Controllare se lo script è terminato senza errori (exit code)
+echo $?    # 0 = tutto OK, diverso da 0 = c'è stato un errore
+
+> **Perché serve `./es1.sh` e non solo `es1.sh`?** Per sicurezza Linux non include la cartella corrente (`.`) nella variabile `$PATH`: scrivendo `./es1.sh` specifichi esplicitamente il percorso relativo del file nella cartella attuale.
+
+### Regola d'oro per l'esame: ZERO comandi interattivi!
+Dentro uno script **non puoi usare** `visudo` (per aprire l'editor), `nano`, `vim`, `passwd` o `apt install` senza `-y`: lo script si bloccherebbe in attesa di input umano!
+
+#### Esempio pratico — Esercizio 1 (`sudo` solo per `nmap`) come script Bash
+Invece di lanciare `sudo visudo -f ...` a mano, nello script scrivi il file in `/etc/sudoers.d/` con `tee`, imposti i permessi `440` e verifichi la sintassi con `visudo -cf`:
+
+#!/bin/bash
+set -euo pipefail
+
+# (Opzionale) Assicura che nmap sia installato senza chiedere conferme
+DEBIAN_FRONTEND=noninteractive sudo apt-get update
+DEBIAN_FRONTEND=noninteractive sudo apt-get install -y nmap
+
+# (Opzionale) Se l'utente mario è nel gruppo sudo, rimuovilo così non resta admin
+sudo gpasswd -d mario sudo 2>/dev/null || true
+
+# Scrive la regola in /etc/sudoers.d/ senza aprire alcun editor interattivo
+echo "mario ALL=(root) /usr/bin/nmap" | sudo tee /etc/sudoers.d/mario-nmap > /dev/null
+sudo chmod 440 /etc/sudoers.d/mario-nmap
+
+# Controlla la sintassi (se è sbagliata visudo -cf esce con errore e lo script si ferma)
+sudo visudo -cf /etc/sudoers.d/mario-nmap
+
+*(Versione ancora più prudente per `sudoers`: scrivi prima in `/tmp/mario-nmap`, valida con `sudo visudo -cf /tmp/mario-nmap`, e solo se valido installalo con `sudo install -m 440 -o root -g root /tmp/mario-nmap /etc/sudoers.d/mario-nmap && rm -f /tmp/mario-nmap` — così in caso di errore di sintassi non lasci mai un file rotto in `/etc/sudoers.d/`!)*
+
+### Mattoncini Bash essenziali da avere sempre sotto mano
+
+- **Variabili** (nessuno spazio attorno a `=`!):
+
+  UTENTE="mario"
+  echo "Configuro $UTENTE"
+
+- **Scrivere un file multi-riga come root (heredoc + `sudo tee`)** — sostituisce `nano`:
+
+  cat << 'EOF' | sudo tee /etc/systemd/system/demo.service > /dev/null
+  [Unit]
+  Description=Servizio di esempio
+  [Service]
+  ExecStart=/usr/bin/python3 -m http.server 8080 --bind 127.0.0.1
+  [Install]
+  WantedBy=multi-user.target
+  EOF
+
+  *(Usando `'EOF'` tra apici singoli, eventuali `$variabili` dentro il testo NON vengono espanse; con `EOF` senza apici invece sì. Usa `tee -a` invece di `tee` per aggiungere in fondo al file senza sovrascriverlo.)*
+
+- **Modificare una riga in un file esistente (`sed -i`)** — sostituisce `nano`:
+
+  sudo sed -i 's/^# minlen = .*/minlen = 8/' /etc/security/pwquality.conf
+
+- **Impostare una password senza prompt (`chpasswd`)** — sostituisce `passwd`:
+
+  echo "mario:Password!123" | sudo chpasswd
+
+- **Redirect e concatenazione**:
+  - `> /dev/null`: nasconde l'output normale (`stdout`), es. per non stampare a video ciò che scrive `tee`.
+  - `2>/dev/null`: nasconde gli errori (`stderr`).
+  - `cmd1 && cmd2`: esegue `cmd2` solo se `cmd1` ha avuto successo.
+  - `cmd1 || true`: impedisce a `set -e` di fermare lo script se `cmd1` fallisce in modo innocuo.
+  - `$(comando)`: *command substitution*, salva l'output di un comando dentro una variabile (es. `NMAP_PATH=$(which nmap)`).
