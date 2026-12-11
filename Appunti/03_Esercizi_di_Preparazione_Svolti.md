@@ -34,24 +34,22 @@ Ogni esercizio include sia il **procedimento manuale** (per capire e testare pas
 
 ### Versione da script Bash (`es1.sh`)
 
+#### Versione corta (hardcodata — consigliata all'esame)
+
 #!/bin/bash
-set -euo pipefail
+echo "mario ALL=(root) /usr/bin/nmap" | sudo tee /etc/sudoers.d/mario-nmap
+sudo chmod 440 /etc/sudoers.d/mario-nmap
+sudo visudo -cf /etc/sudoers.d/mario-nmap
 
+#### Versione con variabili (più riutilizzabile)
+
+#!/bin/bash
 UTENTE="mario"
-
-# Installa nmap se non presente
-if ! command -v nmap >/dev/null 2>&1; then
-    DEBIAN_FRONTEND=noninteractive sudo apt-get update
-    DEBIAN_FRONTEND=noninteractive sudo apt-get install -y nmap
-fi
-
-# Assicura che l'utente non sia nel gruppo sudo (altrimenti resterebbe admin)
-sudo gpasswd -d "$UTENTE" sudo 2>/dev/null || true
-
 NMAP_PATH=$(which nmap)
-echo "$UTENTE ALL=(root) $NMAP_PATH" | sudo tee "/etc/sudoers.d/${UTENTE}-nmap" > /dev/null
-sudo chmod 440 "/etc/sudoers.d/${UTENTE}-nmap"
-sudo visudo -cf "/etc/sudoers.d/${UTENTE}-nmap"
+
+echo "$UTENTE ALL=(root) $NMAP_PATH" | sudo tee /etc/sudoers.d/$UTENTE-nmap
+sudo chmod 440 /etc/sudoers.d/$UTENTE-nmap
+sudo visudo -cf /etc/sudoers.d/$UTENTE-nmap
 
 ### Verifica
 
