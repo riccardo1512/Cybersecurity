@@ -264,6 +264,29 @@ sudo chage -M 30 -m 1 -W 5 mario         # max 30gg, min 1gg, preavviso 5gg
 sudo chage -d 0 mario                    # forza cambio password al prossimo login
 sudo chage -l mario                      # mostra policy di scadenza dell'utente
 
+### Creare un utente di test e loggarsi come quell'utente (per non sporcare il proprio account)
+
+# 1. Crea l'utente di test con home (/home/mario) e shell bash + imposta password
+sudo useradd -m -s /bin/bash mario
+echo "mario:Test!123" | sudo chpasswd    # versione non-interattiva (oppure: sudo passwd mario)
+
+# 2. Loggarsi come l'utente di test
+su - mario                               # chiede la password di mario e apre una login shell pulita nella sua home
+sudo -iu mario                           # entra come mario via sudo SENZA chiedere la password di mario (equivalente: sudo su - mario)
+sudo -u mario ls /var/log                # esegue un singolo comando come mario senza aprire una shell
+su - mario -c "sudo -l"                  # esegue un comando in login shell come mario (chiede la password di mario)
+
+# 3. Verificare identità, gruppi e permessi sudo dell'utente corrente
+whoami                                   # stampa lo username corrente
+id                                       # stampa UID, GID e tutti i gruppi
+sudo -l                                  # elenca quali comandi sudo può eseguire l'utente corrente
+
+# 4. Tornare al tuo utente principale ed eventualmente ripulire
+exit                                     # chiude la shell di mario e torna al tuo utente (oppure Ctrl+D)
+sudo userdel -r mario                    # elimina mario e la sua cartella /home/mario
+
+> **Nota sul trattino `-` in `su - mario` (e `-i` in `sudo -iu mario`)**: il trattino simula un login vero e proprio (imposta `HOME=/home/mario`, `USER=mario`, `PATH` pulito e sposta la directory corrente nella home di `mario`). Senza `-`, resti nell'ambiente del vecchio utente.
+
 ### PAM (Pluggable Authentication Modules)
 PAM separa i programmi che richiedono autenticazione (`login`, `sshd`, `sudo`, `passwd`, ...) dalle politiche di autenticazione configurate in `/etc/pam.d/`.
 
