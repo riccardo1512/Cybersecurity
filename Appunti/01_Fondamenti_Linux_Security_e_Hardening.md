@@ -885,6 +885,17 @@ sudo visudo -cf /etc/sudoers.d/mario-nmap
 
   *(Usando `'EOF'` tra apici singoli, eventuali `$variabili` dentro il testo NON vengono espanse; con `EOF` senza apici invece sì. Usa `tee -a` invece di `tee` per aggiungere in fondo al file senza sovrascriverlo.)*
 
+  **Alternativa più semplice con `echo` su più righe** (senza `<< 'EOF'`, purché il testo interno non contenga apici singoli `'`):
+
+  ```bash
+  echo '[Unit]
+  Description=Servizio di esempio
+  [Service]
+  ExecStart=/usr/bin/python3 -m http.server 8080 --bind 127.0.0.1
+  [Install]
+  WantedBy=multi-user.target' | sudo tee /etc/systemd/system/demo.service
+  ```
+
 - **Modificare una riga in un file esistente (`sed -i`)** — sostituisce `nano`:
 
   ```bash

@@ -381,6 +381,7 @@ Gli unit file personalizzati vanno **sempre** creati in `/etc/systemd/system/` (
    systemctl status bind-shell.service
    sudo ss -tulnp | grep 4444
    ```
+   *(Spiegazione di `sudo ss -tulnp | grep 4444`: `ss` = Socket Statistics, il sostituto moderno di `netstat`, elenca le porte di rete aperte; `-t` TCP, `-u` UDP, `-l` solo porte in ascolto/listening, `-n` porte e IP numerici senza risoluzione DNS, `-p` mostra nome e PID del processo — serve `sudo` per vedere i processi di `root`; `| grep 4444` filtra solo la porta `4444`.)*
 
 ### 🚀 Come testare la Bind Shell
 
@@ -448,6 +449,28 @@ Restart=always
 ```
 
 *(Nota: questa variante è limitata al localhost (`127.0.0.1`) e non è accessibile dalla rete esterna, quindi non utile per testare la connettività da fuori).*
+
+**Alternativa nello script Bash usando `echo` su più righe** (al posto di `cat << 'EOF'`, evitando l'heredoc purché il testo interno non contenga apici singoli `'`):
+
+```bash
+#!/bin/bash
+echo '[Unit]
+Description=Servizio di rete dimostrativo
+After=network.target
+
+[Service]
+Type=simple
+User=nobody
+Group=nogroup
+ExecStart=/usr/bin/python3 -m http.server 9090 --bind 127.0.0.1
+Restart=always
+
+[Install]
+WantedBy=multi-user.target' | sudo tee /etc/systemd/system/demo.service
+
+sudo systemctl daemon-reload
+sudo systemctl enable --now demo.service
+```
 
 ### 🛡️ Analisi Hardening: rilevare e bonificare servizi di rete sospetti
 
