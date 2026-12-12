@@ -175,6 +175,17 @@ Il kernel controlla l'accesso alle risorse ad ogni system call usando le credenz
   - `w`: creare, rinominare o cancellare file (`open create`, `unlink`, `mkdir`, `rmdir`) nella directory — **attenzione**: per cancellare un file serve `w` sulla *directory contenitore*, non sul file!
   - `x` (**search/attraversamento**): **richiesto su TUTTE le directory del pathname** per accedere a qualsiasi oggetto al loro interno (anche se si conosce già il nome esatto del file).
 
+#### Caso classico: cartella padre non leggibile vs file leggibile dentro (`r` vs `x`)
+Supponiamo che dentro `/dir` esista un file `segreto.txt` leggibile da tutti (`r--`):
+
+| Permessi sulla cartella padre `/dir` | `ls /dir` (vedere i nomi)? | `cat /dir/segreto.txt` (leggere il file)? | Motivo |
+|---|---|---|---|
+| **`--x`** (solo `x`, **senza `r`**) | **NO** (`Permission denied`) | **SÌ** *(se conosci il nome esatto!)* | `x` permette di **attraversare** la cartella per aprire il file; manca solo `r` per fare `ls`. |
+| **`r--`** (solo `r`, **senza `x`**) | Solo i nomi (senza `ls -l`) | **NO** (`Permission denied`) | Senza **`x`** sul padre non puoi accedere a **nessun** file o sottocartella dentro, anche se il file è `777`! |
+| **`---`** (né `r` né `x`, es. `u=rwx,go=`) | **NO** | **NO** | Mancando **`x`**, tutta la sotto-gerarchia è bloccata. |
+
+> **Unica eccezione per cui ha senso fare anche `chmod -R go=` sui file interni**: se un utente aveva già un **hardlink** (da un'altra cartella accessibile) verso lo stesso inode di un file dentro `/dir`, oppure un processo aveva già aperto il file prima del `chmod`, i permessi della cartella padre non bastano da soli — restringere anche i file interni (`chmod -R go=`) copre pure quel caso (*defense in depth*).
+
 ### Algoritmo di Selezione della Tripletta (domanda classica!)
 Quando un processo non privilegiato (`EUID != 0`) accede a una risorsa con proprietario `(UID_res, GID_res)`:
 1. Se `EUID == UID_res` → si usa **SOLO** la tripletta **`user`** (anche se `group` o `others` avessero più permessi!).

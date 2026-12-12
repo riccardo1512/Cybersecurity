@@ -639,7 +639,7 @@ passwd
    Proteggi il file in lettura:
 
    ```bash
-   sudo chmod 700 /etc/grub.d/40_custom
+   sudo chmod u=rwx,go= /etc/grub.d/40_custom
    ```
 
 3. Permetti l'avvio **normale** (parametri standard) senza password, bloccando solo la modifica dei parametri (`e`) e la shell GRUB (`c`):
@@ -660,7 +660,7 @@ passwd
 
    ```bash
    sudo update-grub
-   sudo chmod 600 /boot/grub/grub.cfg
+   sudo chmod u=rw,go= /boot/grub/grub.cfg
    ```
 
 ### Versione da script Bash (`es7.sh`)
@@ -670,7 +670,7 @@ passwd
 set -euo pipefail
 
 GRUB_USER="admin"
-GRUB_PASS="GrubPass!2026"
+GRUB_PASS="grub1234"   # semplice e senza simboli speciali (al boot GRUB usa layout tastiera US!)
 
 # Genera l'hash PBKDF2 in modo non-interattivo
 GRUB_HASH=$(printf '%s\n%s\n' "$GRUB_PASS" "$GRUB_PASS" | grub-mkpasswd-pbkdf2 | awk '/grub\.pbkdf2/{print $NF}')
@@ -682,15 +682,18 @@ exec tail -n +3 \$0
 set superusers="$GRUB_USER"
 password_pbkdf2 $GRUB_USER $GRUB_HASH
 EOF
-sudo chmod 700 /etc/grub.d/40_custom
+sudo chmod u=rwx,go= /etc/grub.d/40_custom
 
 # Permette l'avvio standard senza password, richiedendola solo per modificare i parametri (e) o shell GRUB (c)
 if ! grep -q -- '--unrestricted' /etc/grub.d/10_linux; then
-    sudo sed -i 's/^CLASS="--class gnu-linux --class gnu --class os"/CLASS="--class gnu-linux --class gnu --class os --unrestricted"/' /etc/grub.d/10_linux
+    sudo sed -i 's/^CLASS="\(.*\)"/CLASS="\1 --unrestricted"/' /etc/grub.d/10_linux
 fi
 
+# (Opzionale) Disabilita anche la voce "Recovery mode" dal menu di GRUB:
+# echo 'GRUB_DISABLE_RECOVERY="true"' | sudo tee -a /etc/default/grub > /dev/null
+
 sudo update-grub
-sudo chmod 600 /boot/grub/grub.cfg
+sudo chmod u=rw,go= /boot/grub/grub.cfg
 ```
 
 ### Verifica
@@ -707,29 +710,29 @@ Riavvia la VM (`sudo reboot`), al menu di GRUB:
 ### Procedimento manuale
 
 ```bash
-sudo chown -R root:root /var/log
-sudo chmod 700 /var/log
+sudo chown root:root /var/log
+sudo chmod u=rwx,go= /var/log
 ```
 
 Per rendere restrittivi anche i file e le sottodirectory già presenti al suo interno:
 
 ```bash
-sudo chmod -R go-rwx /var/log
+sudo chmod -R go= /var/log
 ```
 
-**Attenzione (dettaglio pratico su Debian)**:
-- Impostando `chmod 700 /var/log` (`drwx------` con proprietario `root:root`), grazie all'algoritmo di access control Unix (serve il bit `x` su tutte le directory del path), nessun processo non privilegiato potrà più attraversare `/var/log` né leggerne i file.
-- **Nota collaterale**: alcuni demoni che girano con utenti dedicati (es. `systemd-journal`, `www-data`, `_apt`, `mysql`) scrivono in sottocartelle di `/var/log`; se si fa `chown -R root:root /var/log` su un sistema di produzione potrebbero non riuscire più a scrivere i propri log. Per l'esercizio di hardening, `sudo chown root:root /var/log && sudo chmod 700 /var/log` blocca già completamente l'accesso da qualsiasi utente non-root, mentre `sudo chmod -R go-rwx /var/log` restringe anche tutti i file interni.
+**Attenzione (dettagli pratici)**:
+- `chmod u=rwx,go= /var/log` (`drwx------`, equivalente a `700`): `=` azzera **solo** le categorie nominate (`go=`); se scrivessi solo `u=rwx` lasceresti intatti `g` e `o`!
+- **Regola `r` vs `x` sulla cartella padre**: se una cartella padre ha `--x` (senza `r`, ma con `x`), un utente non può fare `ls` ma **può comunque leggere un file interno di cui conosce il nome**; se invece togli anche **`x`** (`go=`), **nessun file o sottocartella dentro `/var/log` è più raggiungibile** (salvo eventuali hardlink esterni, motivo per cui aggiungere `chmod -R go= /var/log` blinda anche i file interni).
+- **Non** fare `chmod -R u=rwx,go= /var/log` (renderesti eseguibili anche i normali file `.log`); usa `sudo chmod -R go= /var/log` (oppure `sudo chmod -R u=rwX,go= /var/log` dove la `X` maiuscola mette `x` solo alle cartelle).
+- **Nota collaterale**: alcuni demoni con utenti dedicati (`systemd-journal`, `www-data`, `_apt`, `mysql`) scrivono in sottocartelle di `/var/log`, quindi è preferibile `sudo chown root:root /var/log` (non `-R`) per non rompere i loro permessi, mentre `chmod u=rwx,go= /var/log` impedisce comunque a qualsiasi utente non-root di attraversare `/var/log` (serve `x` su tutte le directory del path).
 
 ### Versione da script Bash (`es8.sh`)
 
 ```bash
 #!/bin/bash
-set -euo pipefail
-
 sudo chown root:root /var/log
-sudo chmod 700 /var/log
-sudo chmod -R go-rwx /var/log
+sudo chmod u=rwx,go= /var/log
+sudo chmod -R go= /var/log
 ```
 
 ### Verifica
