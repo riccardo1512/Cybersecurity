@@ -226,11 +226,36 @@ find / -type f -user root -perm -4000 -executable 2>/dev/null
 
 ```bash
 #!/bin/bash
-set -euo pipefail
-
-# Nota: || true evita che set -e fallisca se find incontra file virtuali di /proc spariti durante la scansione
-sudo find / -type f -perm -4000 2>/dev/null || true
+sudo find / -type f -perm -4000 2>/dev/null
 ```
+
+*(Equivalente simbolico di `-perm -4000`: `-perm -u=s`.)*
+
+### Come rimuovere un bit SUID sospetto o TUTTI i SUID (hardening)
+Se trovi un singolo eseguibile anomalo con SUID che non dovrebbe averlo:
+
+```bash
+sudo chmod u-s /percorso/del/file
+```
+
+#### Versione da script Bash per rimuovere tutti i SUID (`es3_rimuovi_suid.sh`)
+*(In `find`, `{}` viene sostituito dai file trovati e `+` li passa in blocco a `chmod`.)*
+
+- **Versione sicura** (mantiene il SUID su `sudo`, altrimenti `sudo` smette di funzionare!):
+
+  ```bash
+  #!/bin/bash
+  sudo find / -type f -perm -4000 ! -path "/usr/bin/sudo" -exec chmod u-s {} + 2>/dev/null
+  ```
+
+- **Versione che toglie TUTTI i SUID senza eccezioni** *(ATTENZIONE: rompe `sudo`/`su`/`passwd`!)*:
+
+  ```bash
+  #!/bin/bash
+  sudo find / -type f -perm -4000 -exec chmod u-s {} + 2>/dev/null
+  ```
+
+> **Attenzione critica**: `/usr/bin/sudo` ha bisogno del bit SUID `root` per funzionare! Se lo togli, qualsiasi comando `sudo` successivo darà errore (`sudo: /usr/bin/sudo must be owned by uid 0 and have the setuid bit set`). Se devi escludere anche `su` e `passwd`, aggiungi `! -path "/usr/bin/su" ! -path "/usr/bin/passwd"`.
 
 ---
 
@@ -250,19 +275,65 @@ Con dettagli completi:
 find / -type f -perm -2000 -ls 2>/dev/null
 ```
 
-Per cercare **entrambi** (SUID o SGID) in un solo comando:
+Per cercare **SUID oppure SGID (OR)** in un solo comando (due modi equivalenti):
 
 ```bash
+# Modo 1: con -o (OR esplicito)
 find / -type f \( -perm -4000 -o -perm -2000 \) -ls 2>/dev/null
+
+# Modo 2: forma compatta con /6000 (4000 + 2000 = 6000; lo slash "/" significa "almeno uno dei bit")
+find / -type f -perm /6000 -ls 2>/dev/null
 ```
+
+Per cercare file che abbiano **sia SUID sia SGID contemporaneamente (AND)**:
+
+```bash
+# Modo 1: con -a (AND esplicito, o implicito omettendo -a)
+find / -type f -perm -4000 -a -perm -2000 -ls 2>/dev/null
+
+# Modo 2: forma compatta con -6000 (il trattino "-" significa "tutti i bit indicati")
+find / -type f -perm -6000 -ls 2>/dev/null
+```
+
+#### Versioni da script Bash per SUID + SGID insieme (`es4_suid_sgid.sh`)
+
+```bash
+#!/bin/bash
+# SUID oppure SGID (OR)
+sudo find / -type f -perm /6000 2>/dev/null
+```
+
+```bash
+#!/bin/bash
+# Sia SUID sia SGID contemporaneamente (AND)
+sudo find / -type f -perm -6000 2>/dev/null
+```
+
+> **Attenzione alla differenza tra `/6000` e `-6000`!**
+> - **`-perm /6000`** (con `/`): **OR** → trova tutti i file che hanno SUID **oppure** SGID (almeno uno dei due).
+> - **`-perm -6000`** (con `-`): **AND** → trova *solo* i file che hanno **sia** SUID **sia** SGID attivi contemporaneamente!
 
 ### Versione da script Bash (`es4.sh`)
 
 ```bash
 #!/bin/bash
-set -euo pipefail
+sudo find / -type f -perm -2000 2>/dev/null
+```
 
-sudo find / -type f -perm -2000 2>/dev/null || true
+*(Equivalente simbolico di `-perm -2000`: `-perm -g=s`.)*
+
+### Come rimuovere un bit SGID sospetto o TUTTI gli SGID (hardening)
+Singolo file:
+
+```bash
+sudo chmod g-s /percorso/del/file
+```
+
+#### Versione da script Bash per rimuovere tutti gli SGID (`es4_rimuovi_sgid.sh`)
+
+```bash
+#!/bin/bash
+sudo find / -type f -perm -2000 -exec chmod g-s {} + 2>/dev/null
 ```
 
 ---
