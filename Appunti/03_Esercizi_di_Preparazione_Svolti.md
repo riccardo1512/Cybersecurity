@@ -781,18 +781,19 @@ su - mario -c "cat /var/log/auth.log"  # DEVE dare Permission denied
 
 ```bash
 #!/bin/bash
-set -euo pipefail
-
 UTENTE="mario"
 CAT_PATH=$(which cat)
 
-# Assicura che l'utente non sia amministratore
-sudo gpasswd -d "$UTENTE" sudo 2>/dev/null || true
+# (Opzionale) Se l'utente era già amministratore, toglilo dal gruppo sudo:
+# sudo gpasswd -d "$UTENTE" sudo
 
-printf '%s ALL=(root) %s ^/var/log/[a-zA-Z0-9_./-]+$, !%s ^.*\\.\\..*$\n' "$UTENTE" "$CAT_PATH" "$CAT_PATH" \
-    | sudo tee "/etc/sudoers.d/${UTENTE}-logs" > /dev/null
-sudo chmod 440 "/etc/sudoers.d/${UTENTE}-logs"
-sudo visudo -cf "/etc/sudoers.d/${UTENTE}-logs"
+# Nota: EOF senza apici così Bash sostituisce $UTENTE e $CAT_PATH
+cat << EOF | sudo tee /etc/sudoers.d/$UTENTE-logs
+$UTENTE ALL=(root) $CAT_PATH ^/var/log/[a-zA-Z0-9_./-]+$, !$CAT_PATH ^.*\.\..*$
+EOF
+
+sudo chmod 440 /etc/sudoers.d/$UTENTE-logs
+sudo visudo -cf /etc/sudoers.d/$UTENTE-logs
 ```
 
 ### Verifica
