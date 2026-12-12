@@ -714,7 +714,7 @@ sudo chown root:root /var/log
 sudo chmod u=rwx,go= /var/log
 ```
 
-Per rendere restrittivi anche i file e le sottodirectory già presenti al suo interno:
+*(Opzionale — solo se vuoi togliere i permessi a `g` e `o` anche su tutti i file e sottodirectory già presenti dentro `/var/log`, es. contro eventuali hardlink esterni)*:
 
 ```bash
 sudo chmod -R go= /var/log
@@ -722,11 +722,19 @@ sudo chmod -R go= /var/log
 
 **Attenzione (dettagli pratici)**:
 - `chmod u=rwx,go= /var/log` (`drwx------`, equivalente a `700`): `=` azzera **solo** le categorie nominate (`go=`); se scrivessi solo `u=rwx` lasceresti intatti `g` e `o`!
-- **Regola `r` vs `x` sulla cartella padre**: se una cartella padre ha `--x` (senza `r`, ma con `x`), un utente non può fare `ls` ma **può comunque leggere un file interno di cui conosce il nome**; se invece togli anche **`x`** (`go=`), **nessun file o sottocartella dentro `/var/log` è più raggiungibile** (salvo eventuali hardlink esterni, motivo per cui aggiungere `chmod -R go= /var/log` blinda anche i file interni).
-- **Non** fare `chmod -R u=rwx,go= /var/log` (renderesti eseguibili anche i normali file `.log`); usa `sudo chmod -R go= /var/log` (oppure `sudo chmod -R u=rwX,go= /var/log` dove la `X` maiuscola mette `x` solo alle cartelle).
-- **Nota collaterale**: alcuni demoni con utenti dedicati (`systemd-journal`, `www-data`, `_apt`, `mysql`) scrivono in sottocartelle di `/var/log`, quindi è preferibile `sudo chown root:root /var/log` (non `-R`) per non rompere i loro permessi, mentre `chmod u=rwx,go= /var/log` impedisce comunque a qualsiasi utente non-root di attraversare `/var/log` (serve `x` su tutte le directory del path).
+- **Regola `r` vs `x` sulla cartella padre**: se una cartella padre ha `--x` (senza `r`, ma con `x`), un utente non può fare `ls` ma **può comunque leggere un file interno di cui conosce il nome**; se invece togli anche **`x`** (`go=`), **nessun file o sottocartella dentro `/var/log` è più raggiungibile** (di base quindi i 2 comandi sopra bastano già!).
+- **Quando usare la variante `-R go=`**: solo come precauzione extra (*defense in depth*) nel caso esistano hardlink esterni verso file dentro `/var/log`, oppure se all'esame uno script controllasse anche i permessi dei singoli file interni. **Non** fare mai `chmod -R u=rwx,go= /var/log` (renderesti eseguibili anche i normali file `.log`); usa `sudo chmod -R go= /var/log` (oppure `sudo chmod -R u=rwX,go= /var/log` dove la `X` maiuscola mette `x` solo alle cartelle).
+- **Nota collaterale**: alcuni demoni con utenti dedicati (`systemd-journal`, `www-data`, `_apt`, `mysql`) scrivono in sottocartelle di `/var/log`, quindi è preferibile `sudo chown root:root /var/log` (non `-R`) ed evitare `-R go=` se non richiesto, così da non rompere i loro permessi di gruppo.
 
 ### Versione da script Bash (`es8.sh`)
+
+```bash
+#!/bin/bash
+sudo chown root:root /var/log
+sudo chmod u=rwx,go= /var/log
+```
+
+#### Variante ricorsiva (opzionale — blinda anche file e sottocartelle interni)
 
 ```bash
 #!/bin/bash
