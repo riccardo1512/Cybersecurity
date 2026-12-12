@@ -547,8 +547,8 @@ sudo systemctl daemon-reload
 #!/bin/bash
 set -euo pipefail
 
-DEBIAN_FRONTEND=noninteractive sudo apt-get update
-DEBIAN_FRONTEND=noninteractive sudo apt-get install -y libpam-pwquality
+sudo DEBIAN_FRONTEND=noninteractive apt-get update
+sudo DEBIAN_FRONTEND=noninteractive apt-get install -y libpam-pwquality
 
 cat << 'EOF' | sudo tee /etc/security/pwquality.conf > /dev/null
 minlen = 8
@@ -557,6 +557,44 @@ lcredit = -1
 ocredit = -1
 enforce_for_root
 EOF
+```
+
+#### Variante compatta con tutte le opzioni `pwquality.conf` commentate
+
+> **Nota**: `sed 's/[[:space:]]*#.*$//; /^$/d'` rimuove automaticamente sia le righe commentate sia i `# descrizione` a fine riga prima di scrivere `/etc/security/pwquality.conf`. Così all'esame puoi lasciare tutte le descrizioni e ti basta aggiungere o togliere il `#` all'inizio della riga che ti serve!
+
+```bash
+#!/bin/bash
+set -euo pipefail
+
+sudo DEBIAN_FRONTEND=noninteractive apt-get update
+sudo DEBIAN_FRONTEND=noninteractive apt-get install -y libpam-pwquality
+
+sed 's/[[:space:]]*#.*$//; /^$/d' << 'EOF' | sudo tee /etc/security/pwquality.conf > /dev/null
+minlen = 8                 # lunghezza minima della password (minimo tecnico: 6)
+ucredit = -1               # almeno N maiuscole (valore negativo = minimo obbligatorio)
+lcredit = -1               # almeno N minuscole
+ocredit = -1               # almeno N simboli / caratteri speciali ("other")
+enforce_for_root           # applica la policy anche quando è root a cambiare la password
+# dcredit = -1             # almeno N cifre (valore negativo = minimo obbligatorio)
+# minclass = 3             # almeno N classi diverse tra maiuscole, minuscole, cifre, simboli (1..4)
+# maxrepeat = 3            # max caratteri uguali consecutivi (es. "aaa"; 0 = disabilitato)
+# maxclassrepeat = 4       # max caratteri consecutivi della stessa classe (es. "1234"; 0 = disabilitato)
+# maxsequence = 3          # max lunghezza sequenze monotone (es. "abc", "123"; 0 = disabilitato)
+# difok = 5                # minimo caratteri diversi dalla vecchia password
+# usercheck = 1            # vieta lo username nella password (1 = attivo [default], 0 = disabilitato)
+# usersubstr = 3           # vieta sottostringhe dello username lunghe almeno N (0 = disabilitato)
+# gecoscheck = 1           # vieta parole dal campo GECOS/nome completo in /etc/passwd
+# dictcheck = 1            # controllo dizionario cracklib (1 = attivo [default], 0 = disabilitato)
+# dictpath = /path/dict    # percorso personalizzato del dizionario cracklib
+# badwords = parola1 admin # lista di parole vietate separate da spazi
+# retry = 3                # numero di tentativi concessi prima dell'errore
+# enforcing = 1            # 1 = blocca [default], 0 = avvisa soltanto senza bloccare
+# local_users_only         # applica i controlli solo agli utenti locali in /etc/passwd
+EOF
+
+# Extra (fuori da pwquality): impedisce il riutilizzo delle ultime 5 password su pam_unix.so
+# sudo sed -i '/^password.*pam_unix\.so/ { /remember=/! s/$/ remember=5/ }' /etc/pam.d/common-password
 ```
 
 ### Verifica
