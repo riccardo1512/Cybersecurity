@@ -391,6 +391,10 @@ Dalla macchina host (o un'altra macchina nella stessa rete), usiamo netcat per c
 nc <IP_DELLA_VM> 4444
 ```
 
+> **Nota VirtualBox con rete NAT**: se la VM usa una scheda **NAT** (senza IP diretto Host-Only/Bridged), dall'host non puoi raggiungere la porta finché non aggiungi una regola di **Port Forwarding** in VirtualBox (**Dispositivi → Rete → Impostazioni di rete → Adapter 1 (Expert) → Port Forwarding → `+`**):
+> - `Protocol: TCP` | `Host IP: 127.0.0.1` *(importante: mantieni sempre `127.0.0.1` per non esporre la porta sulla rete esterna!)* | `Host Port: 4444` | `Guest IP:` *(vuoto)* | `Guest Port: 4444`
+> - Poi dall'host ti colleghi su `127.0.0.1 4444` (e a fine test ricordati di rimuovere sia la regola di Port Forwarding sia il servizio nella VM).
+
 Una volta connessi, il terminale non mostrerà alcun prompt, ma saremo direttamente connessi alla shell della VM. Eseguiamo un comando per verificare:
 
 ```bash
