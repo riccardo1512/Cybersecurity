@@ -838,6 +838,13 @@ sudo cat /etc/shadow                        # NEGATO
 
 ```bash
 #!/bin/bash
+sudo lsof +D /var/log
+```
+
+#### Variante con installazione automatica (se `lsof` non è già installato sulla VM)
+
+```bash
+#!/bin/bash
 set -euo pipefail
 
 if ! command -v lsof >/dev/null 2>&1; then
@@ -847,6 +854,8 @@ fi
 
 sudo lsof +D /var/log || true
 ```
+
+*(Nota: `|| true` serve **solo** insieme a `set -e`, perché `lsof` esce con codice `1` se non trova nessun file aperto; senza `set -e` non serve.)*
 
 ---
 
