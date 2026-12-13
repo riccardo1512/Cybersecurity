@@ -906,6 +906,50 @@ ls -la /var/run/docker.sock 2>/dev/null || echo "Socket Docker non presente"
 sudo gpasswd -d "$UTENTE" docker 2>/dev/null || true
 ```
 
+#### Variante — Rimuovere TUTTI gli utenti dal gruppo `docker`
+
+```bash
+#!/bin/bash
+# Svuota completamente la lista dei membri del gruppo docker (-M = imposta lista membri a vuota "")
+sudo gpasswd -M "" docker
+
+# Verifica (dopo l'ultimo ":" non deve esserci nessun utente)
+getent group docker
+```
+
+*(Nota: `gpasswd -M "utente1,utente2" docker` imposta la lista esatta dei membri del gruppo; passando la stringa vuota `""` rimuove in un colpo solo **tutti** gli utenti dal gruppo `docker`, senza dover fare cicli!)*
+
+#### Variante — Aggiungere un utente al gruppo `docker`
+
+```bash
+#!/bin/bash
+UTENTE="mario"
+
+# Aggiunge l'utente al gruppo docker (-aG = append, senza cancellare gli altri gruppi!)
+# Equivalente: sudo gpasswd -a "$UTENTE" docker
+sudo usermod -aG docker "$UTENTE"
+
+# Verifica
+id "$UTENTE"
+```
+
+*(Nota: la modifica diventa attiva al prossimo login dell'utente, oppure subito nella sua shell lanciando `newgrp docker`.)*
+
+#### Variante — Aggiungere TUTTI gli utenti normali al gruppo `docker`
+
+```bash
+#!/bin/bash
+# Cicla su tutti gli utenti umani (UID >= 1000, escluso nobody = 65534) da /etc/passwd
+for u in $(awk -F: '$3 >= 1000 && $3 < 65534 {print $1}' /etc/passwd); do
+    sudo usermod -aG docker "$u"
+done
+
+# Verifica
+getent group docker
+```
+
+*(Come funziona `awk`: `-F:` separa le colonne di `/etc/passwd` usando `:`; `$3` è l'UID — su Debian gli utenti normali partono da `1000`, mentre `65534` è `nobody` — e `{print $1}` stampa lo username. Pattern utilissimo all'esame anche per altri gruppi o comandi da applicare a tutti gli utenti! Ricorda che in produzione dare `docker` a tutti equivale a dare `root` a tutti.)*
+
 ---
 
 ## Esercizio 12 — Cercare file scrivibili da tutti nella home di un utente

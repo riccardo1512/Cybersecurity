@@ -292,6 +292,68 @@ sudo chage -d 0 mario                    # forza cambio password al prossimo log
 sudo chage -l mario                      # mostra policy di scadenza dell'utente
 ```
 
+### Comandi di lettura e ispezione (utenti e gruppi)
+
+```bash
+# Utente corrente
+whoami                                   # stampa lo username corrente
+id                                       # stampa UID, GID primario e tutti i gruppi dell'utente corrente
+groups                                   # stampa solo i nomi dei gruppi dell'utente corrente
+
+# Ispezionare UN utente specifico
+id <utente>                              # UID, GID e lista completa dei gruppi di <utente>
+groups <utente>                          # lista dei gruppi a cui appartiene <utente>
+getent passwd <utente>                   # riga di /etc/passwd di <utente> (home, shell, UID, GID)
+
+# Vedere TUTTI gli utenti del sistema
+getent passwd                            # elenco completo di tutti gli utenti (sistema + umani)
+cut -d: -f1 /etc/passwd                  # solo gli username di tutti gli utenti
+awk -F: '$3 >= 1000 && $3 < 65534 {print $1}' /etc/passwd   # SOLO utenti umani (UID >= 1000, escluso nobody)
+who                                      # utenti attualmente loggati (e da dove)
+w                                        # utenti loggati + comando che stanno eseguendo
+
+# Vedere i gruppi e TUTTI gli utenti di un gruppo
+getent group                             # elenco completo di tutti i gruppi e relativi membri
+getent group <gruppo>                    # tutti gli utenti nel gruppo (es. getent group sudo, getent group docker)
+```
+
+### Gestione dei gruppi (tutte le varianti generiche)
+
+```bash
+# 1) Aggiungere UN utente a un gruppo (-aG = append! Senza -a sovrascrive gli altri gruppi!)
+sudo usermod -aG <gruppo> <utente>       # equivalente: sudo gpasswd -a <utente> <gruppo>
+
+# 2) Rimuovere UN utente da un gruppo
+sudo gpasswd -d <utente> <gruppo>        # equivalente Debian: sudo deluser <utente> <gruppo>
+
+# 3) Aggiungere TUTTI gli utenti umani (UID >= 1000, escluso nobody) a un gruppo
+for u in $(awk -F: '$3 >= 1000 && $3 < 65534 {print $1}' /etc/passwd); do
+    sudo usermod -aG <gruppo> "$u"
+done
+
+# 4) Rimuovere TUTTI gli utenti da un gruppo specifico
+sudo gpasswd -M "" <gruppo>              # -M "" imposta la lista dei membri del gruppo a vuota
+
+# 5a) Rimuovere UN singolo utente da TUTTI i suoi gruppi secondari (mantiene solo il gruppo primario)
+sudo usermod -G "" <utente>              # -G "" senza -a azzera tutti i gruppi secondari
+
+# 5b) Rimuovere TUTTI gli utenti umani da TUTTI i gruppi secondari (ESCLUSO te stesso $USER!)
+for u in $(awk -F: '$3 >= 1000 && $3 < 65534 {print $1}' /etc/passwd); do
+    [ "$u" = "$USER" ] && continue
+    sudo usermod -G "" "$u"
+done
+
+# 5c) Rimuovere PROPRIO TUTTI gli utenti umani da TUTTI i gruppi secondari (incluso $USER — ATTENZIONE a sudo!)
+for u in $(awk -F: '$3 >= 1000 && $3 < 65534 {print $1}' /etc/passwd); do
+    sudo usermod -G "" "$u"
+done
+```
+
+> **Attenzione sulla variante 5 (rimuovere tutti gli utenti da tutti i gruppi)**:
+> - **NON farlo MAI sugli utenti di sistema (`UID < 1000`) né svuotando tutto `/etc/group`**: **romperebbe servizi dell'OS** (demoni come `gdm`, `cups`, `www-data`, `systemd-*` dipendono dai propri gruppi secondari per accedere a log, socket, certificati e dispositivi).
+> - **Attenzione anche a `$USER` (il tuo utente)**: se togli tutti i gruppi secondari anche a te stesso, ti rimuovi dal gruppo `sudo` e rischi di **chiuderti fuori da `sudo`**! Ecco perché nel ciclo `5b` saltiamo sempre `$USER` (e usiamo `usermod -G ""`, che tocca solo i gruppi secondari lasciando intatto il gruppo primario di ogni utente).
+> - Dopo qualsiasi aggiunta/rimozione da un gruppo, la modifica ha effetto al **prossimo login** dell'utente (o subito nella shell con `newgrp <gruppo>`).
+
 ### Creare un utente di test e loggarsi come quell'utente (per non sporcare il proprio account)
 
 ```bash
