@@ -1230,7 +1230,27 @@ sudo iptables -P FORWARD DROP
 sudo iptables -P OUTPUT ACCEPT
 ```
 
-*(Variante compatta per le due porte web in una sola riga: `-p tcp -m multiport --dports 80,443 -m state --state NEW -j ACCEPT`.)*
+#### Variante compatta con `-m multiport` (`es16_multiport.sh`)
+
+```bash
+#!/bin/bash
+# 1. Reset sicuro
+sudo iptables -P INPUT ACCEPT
+sudo iptables -P OUTPUT ACCEPT
+sudo iptables -P FORWARD ACCEPT
+sudo iptables -F
+
+# 2. Regole consentite
+sudo iptables -A INPUT -i lo -j ACCEPT
+sudo iptables -A INPUT -m state --state RELATED,ESTABLISHED -j ACCEPT
+sudo iptables -A INPUT -p tcp -s 1.2.3.4 --dport 22 -m state --state NEW -j ACCEPT
+sudo iptables -A INPUT -p tcp -m multiport --dports 80,443 -m state --state NEW -j ACCEPT
+
+# 3. Policy di default
+sudo iptables -P INPUT DROP
+sudo iptables -P FORWARD DROP
+sudo iptables -P OUTPUT ACCEPT
+```
 
 > **Attenzione se sei connesso in SSH da un IP diverso da `1.2.3.4`**: la tua sessione attuale resta viva finché c'è `RELATED,ESTABLISHED`, ma se la chiudi non potrai più rientrare via SSH (dovrai usare la console della VM).
 
@@ -1273,6 +1293,33 @@ sudo iptables -P FORWARD DROP
 sudo iptables -P OUTPUT DROP
 ```
 
+#### Variante compatta con `-m multiport` (`es17_multiport.sh`)
+
+```bash
+#!/bin/bash
+# 1. Reset sicuro
+sudo iptables -P INPUT ACCEPT
+sudo iptables -P OUTPUT ACCEPT
+sudo iptables -P FORWARD ACCEPT
+sudo iptables -F
+
+# 2. Loopback (sia in ingresso che in uscita!)
+sudo iptables -A INPUT -i lo -j ACCEPT
+sudo iptables -A OUTPUT -o lo -j ACCEPT
+
+# 3. Ingresso consentito SOLO per il webserver (TCP 80 e 443 in una sola regola)
+sudo iptables -A INPUT -m state --state RELATED,ESTABLISHED -j ACCEPT
+sudo iptables -A INPUT -p tcp -m multiport --dports 80,443 -m state --state NEW -j ACCEPT
+
+# 4. Uscita consentita SOLO per rispondere a connessioni già aperte (NO nuove connessioni!)
+sudo iptables -A OUTPUT -m state --state RELATED,ESTABLISHED -j ACCEPT
+
+# 5. Policy di default tutte a DROP
+sudo iptables -P INPUT DROP
+sudo iptables -P FORWARD DROP
+sudo iptables -P OUTPUT DROP
+```
+
 > **Nota pratica**:
 > - Se hai bisogno di mantenere anche l'accesso SSH in ingresso mentre testi, aggiungi anche `sudo iptables -A INPUT -p tcp --dport 22 -m state --state NEW -j ACCEPT` (la risposta SSH in uscita è già coperta dalla regola `OUTPUT RELATED,ESTABLISHED`).
 > - **Verifica**:
@@ -1301,6 +1348,27 @@ sudo iptables -A INPUT -m state --state RELATED,ESTABLISHED -j ACCEPT
 sudo iptables -A INPUT -p tcp --dport 22 -m state --state NEW -j ACCEPT
 sudo iptables -A INPUT -p tcp --dport 80 -m state --state NEW -j ACCEPT
 sudo iptables -A INPUT -p tcp --dport 443 -m state --state NEW -j ACCEPT
+
+# 3. Policy di default
+sudo iptables -P INPUT DROP
+sudo iptables -P FORWARD DROP
+sudo iptables -P OUTPUT ACCEPT
+```
+
+#### Variante compatta con `-m multiport` (`es18_multiport.sh`)
+
+```bash
+#!/bin/bash
+# 1. Reset sicuro
+sudo iptables -P INPUT ACCEPT
+sudo iptables -P OUTPUT ACCEPT
+sudo iptables -P FORWARD ACCEPT
+sudo iptables -F
+
+# 2. Regole di ingresso consentite (SSH + HTTP + HTTPS in una sola regola)
+sudo iptables -A INPUT -i lo -j ACCEPT
+sudo iptables -A INPUT -m state --state RELATED,ESTABLISHED -j ACCEPT
+sudo iptables -A INPUT -p tcp -m multiport --dports 22,80,443 -m state --state NEW -j ACCEPT
 
 # 3. Policy di default
 sudo iptables -P INPUT DROP
