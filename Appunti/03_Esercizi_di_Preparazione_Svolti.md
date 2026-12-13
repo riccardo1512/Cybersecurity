@@ -950,6 +950,36 @@ getent group docker
 
 *(Come funziona `awk`: `-F:` separa le colonne di `/etc/passwd` usando `:`; `$3` è l'UID — su Debian gli utenti normali partono da `1000`, mentre `65534` è `nobody` — e `{print $1}` stampa lo username. Pattern utilissimo all'esame anche per altri gruppi o comandi da applicare a tutti gli utenti! Ricorda che in produzione dare `docker` a tutti equivale a dare `root` a tutti.)*
 
+#### Variante — Installare Docker e aggiungere un utente al gruppo `docker`
+
+```bash
+#!/bin/bash
+UTENTE="mario"
+
+sudo apt update
+sudo apt install -y docker.io
+sudo systemctl enable --now docker
+
+sudo usermod -aG docker "$UTENTE"
+id "$UTENTE"
+```
+
+#### Variante — Installare Docker e rimuovere un utente dal gruppo `docker`
+
+```bash
+#!/bin/bash
+UTENTE="mario"
+
+sudo apt update
+sudo apt install -y docker.io
+sudo systemctl enable --now docker
+
+sudo gpasswd -d "$UTENTE" docker
+getent group docker
+```
+
+*(Nota: su Debian 13 il pacchetto nei repo ufficiali è `docker.io`, che crea automaticamente anche il gruppo `docker` e il socket `/var/run/docker.sock`.)*
+
 ---
 
 ## Esercizio 12 — Cercare file scrivibili da tutti nella home di un utente
