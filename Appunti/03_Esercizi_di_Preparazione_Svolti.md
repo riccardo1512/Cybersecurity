@@ -1170,12 +1170,12 @@ sudo grep tempuser /etc/shadow
 
 **Obiettivo**: permettere connessioni in ingresso solo sulla porta TCP 22 (oltre a loopback e risposte a connessioni in uscita), bloccando tutto il resto in `INPUT`.
 
+> **Nota sulla sintassi**: in tutti gli esercizi 15–18 usiamo `-m state --state ...`, cioè la sintassi usata nelle slide del prof (`071_Network-Firewalling-Netfilter.pdf`). La variante moderna equivalente è `-m conntrack --ctstate ...` (fa esattamente la stessa cosa).
+
 ### Versione da script Bash (`es15.sh`) — valida anche eseguendo i comandi a mano
 
 ```bash
 #!/bin/bash
-set -euo pipefail
-
 # 1. Reset sicuro (prima policy ACCEPT per non tagliarti fuori, poi flush)
 sudo iptables -P INPUT ACCEPT
 sudo iptables -P OUTPUT ACCEPT
@@ -1184,8 +1184,8 @@ sudo iptables -F
 
 # 2. Regole di ingresso consentite
 sudo iptables -A INPUT -i lo -j ACCEPT
-sudo iptables -A INPUT -m conntrack --ctstate ESTABLISHED,RELATED -j ACCEPT
-sudo iptables -A INPUT -p tcp --dport 22 -m conntrack --ctstate NEW,ESTABLISHED -j ACCEPT
+sudo iptables -A INPUT -m state --state RELATED,ESTABLISHED -j ACCEPT
+sudo iptables -A INPUT -p tcp --dport 22 -m state --state NEW -j ACCEPT
 
 # 3. Policy di default restrittive (sempre per ultime!)
 sudo iptables -P INPUT DROP
@@ -1197,6 +1197,8 @@ sudo iptables -P OUTPUT ACCEPT
 
 ```bash
 sudo iptables -L -n -v --line-numbers
+# oppure formato delle slide:
+sudo iptables-save
 ```
 
 ---
@@ -1209,8 +1211,6 @@ sudo iptables -L -n -v --line-numbers
 
 ```bash
 #!/bin/bash
-set -euo pipefail
-
 # 1. Reset sicuro
 sudo iptables -P INPUT ACCEPT
 sudo iptables -P OUTPUT ACCEPT
@@ -1219,9 +1219,10 @@ sudo iptables -F
 
 # 2. Regole consentite
 sudo iptables -A INPUT -i lo -j ACCEPT
-sudo iptables -A INPUT -m conntrack --ctstate ESTABLISHED,RELATED -j ACCEPT
-sudo iptables -A INPUT -p tcp -s 1.2.3.4 --dport 22 -m conntrack --ctstate NEW,ESTABLISHED -j ACCEPT
-sudo iptables -A INPUT -p tcp -m multiport --dports 80,443 -m conntrack --ctstate NEW,ESTABLISHED -j ACCEPT
+sudo iptables -A INPUT -m state --state RELATED,ESTABLISHED -j ACCEPT
+sudo iptables -A INPUT -p tcp -s 1.2.3.4 --dport 22 -m state --state NEW -j ACCEPT
+sudo iptables -A INPUT -p tcp --dport 80 -m state --state NEW -j ACCEPT
+sudo iptables -A INPUT -p tcp --dport 443 -m state --state NEW -j ACCEPT
 
 # 3. Policy di default
 sudo iptables -P INPUT DROP
@@ -1229,9 +1230,9 @@ sudo iptables -P FORWARD DROP
 sudo iptables -P OUTPUT ACCEPT
 ```
 
-*(In alternativa a `-m multiport --dports 80,443`, puoi scrivere due regole separate con `--dport 80` e `--dport 443`.)*
+*(Variante compatta per le due porte web in una sola riga: `-p tcp -m multiport --dports 80,443 -m state --state NEW -j ACCEPT`.)*
 
-> **Attenzione se sei connesso in SSH da un IP diverso da `1.2.3.4`**: la tua sessione attuale resta viva finché c'è `ESTABLISHED,RELATED`, ma se la chiudi non potrai più rientrare via SSH (dovrai usare la console della VM).
+> **Attenzione se sei connesso in SSH da un IP diverso da `1.2.3.4`**: la tua sessione attuale resta viva finché c'è `RELATED,ESTABLISHED`, ma se la chiudi non potrai più rientrare via SSH (dovrai usare la console della VM).
 
 ---
 
@@ -1240,16 +1241,14 @@ sudo iptables -P OUTPUT ACCEPT
 **Obiettivo**: gli utenti sulla macchina **non devono poter navigare** (nessuna nuova connessione in uscita verso Internet), ma i client esterni devono poter raggiungere il webserver sulla macchina (porte TCP 80 e 443) e ricevere le risposte HTTP/HTTPS!
 
 **Chiave logica**:
-- Impostiamo **`OUTPUT DROP`** per impedire alla macchina di iniziare connessioni verso Internet (HTTP, HTTPS, DNS, ping, ecc.).
-- Consentiamo in `INPUT` le connessioni verso le porte 80 e 443.
-- Consentiamo in `OUTPUT` **solo i pacchetti appartenenti a connessioni già `ESTABLISHED,RELATED`** (cioè le *risposte* del webserver ai client!).
+- Impostiamo **`OUTPUT DROP`** per impedire alla macchina di iniziare nuove connessioni verso Internet (HTTP, HTTPS, DNS, ping, ecc.).
+- Consentiamo in `INPUT` le connessioni verso le porte 80 e 443 (e i pacchetti `RELATED,ESTABLISHED` di quelle stesse connessioni).
+- Consentiamo in `OUTPUT` **solo i pacchetti appartenenti a connessioni già `RELATED,ESTABLISHED`** (cioè le *risposte* del webserver ai client!).
 
 ### Versione da script Bash (`es17.sh`) — valida anche eseguendo i comandi a mano
 
 ```bash
 #!/bin/bash
-set -euo pipefail
-
 # 1. Reset sicuro
 sudo iptables -P INPUT ACCEPT
 sudo iptables -P OUTPUT ACCEPT
@@ -1261,11 +1260,12 @@ sudo iptables -A INPUT -i lo -j ACCEPT
 sudo iptables -A OUTPUT -o lo -j ACCEPT
 
 # 3. Ingresso consentito SOLO per il webserver (TCP 80 e 443)
-sudo iptables -A INPUT -p tcp --dport 80 -m conntrack --ctstate NEW,ESTABLISHED -j ACCEPT
-sudo iptables -A INPUT -p tcp --dport 443 -m conntrack --ctstate NEW,ESTABLISHED -j ACCEPT
+sudo iptables -A INPUT -m state --state RELATED,ESTABLISHED -j ACCEPT
+sudo iptables -A INPUT -p tcp --dport 80 -m state --state NEW -j ACCEPT
+sudo iptables -A INPUT -p tcp --dport 443 -m state --state NEW -j ACCEPT
 
 # 4. Uscita consentita SOLO per rispondere a connessioni già aperte (NO nuove connessioni!)
-sudo iptables -A OUTPUT -m conntrack --ctstate ESTABLISHED,RELATED -j ACCEPT
+sudo iptables -A OUTPUT -m state --state RELATED,ESTABLISHED -j ACCEPT
 
 # 5. Policy di default tutte a DROP
 sudo iptables -P INPUT DROP
@@ -1274,7 +1274,7 @@ sudo iptables -P OUTPUT DROP
 ```
 
 > **Nota pratica**:
-> - Se hai bisogno di mantenere anche l'accesso SSH in ingresso mentre testi, aggiungi anche `sudo iptables -A INPUT -p tcp --dport 22 -m conntrack --ctstate NEW,ESTABLISHED -j ACCEPT` (la risposta SSH in uscita è già coperta dalla regola `OUTPUT ESTABLISHED,RELATED`).
+> - Se hai bisogno di mantenere anche l'accesso SSH in ingresso mentre testi, aggiungi anche `sudo iptables -A INPUT -p tcp --dport 22 -m state --state NEW -j ACCEPT` (la risposta SSH in uscita è già coperta dalla regola `OUTPUT RELATED,ESTABLISHED`).
 > - **Verifica**:
 >   - Dalla VM verso Internet: `curl https://example.com` o `ping 8.8.8.8` → **DEVE fallire** (pacchetti droppati).
 >   - Dall'host esterno verso la VM: `curl http://<IP_VM>` → **DEVE funzionare** (il webserver risponde).
@@ -1289,8 +1289,6 @@ sudo iptables -P OUTPUT DROP
 
 ```bash
 #!/bin/bash
-set -euo pipefail
-
 # 1. Reset sicuro
 sudo iptables -P INPUT ACCEPT
 sudo iptables -P OUTPUT ACCEPT
@@ -1299,10 +1297,10 @@ sudo iptables -F
 
 # 2. Regole di ingresso consentite
 sudo iptables -A INPUT -i lo -j ACCEPT
-sudo iptables -A INPUT -m conntrack --ctstate ESTABLISHED,RELATED -j ACCEPT
-sudo iptables -A INPUT -p tcp --dport 22 -m conntrack --ctstate NEW,ESTABLISHED -j ACCEPT
-sudo iptables -A INPUT -p tcp --dport 80 -m conntrack --ctstate NEW,ESTABLISHED -j ACCEPT
-sudo iptables -A INPUT -p tcp --dport 443 -m conntrack --ctstate NEW,ESTABLISHED -j ACCEPT
+sudo iptables -A INPUT -m state --state RELATED,ESTABLISHED -j ACCEPT
+sudo iptables -A INPUT -p tcp --dport 22 -m state --state NEW -j ACCEPT
+sudo iptables -A INPUT -p tcp --dport 80 -m state --state NEW -j ACCEPT
+sudo iptables -A INPUT -p tcp --dport 443 -m state --state NEW -j ACCEPT
 
 # 3. Policy di default
 sudo iptables -P INPUT DROP

@@ -27,8 +27,8 @@ Guida teorico-pratica unificata per la prova di **Hardening** del corso di **Cyb
     - [11.1 Architettura di Linux Netfilter](#111-architettura-di-linux-netfilter)
     - [11.2 Firewall Stateful e Connection Tracking](#112-firewall-stateful-e-connection-tracking)
     - [11.3 Riferimento Rapido ai Comandi iptables](#113-riferimento-rapido-ai-comandi-iptables)
-    - [11.4 Regole pratiche per evitare il blocco SSH](#114-regole-pratiche-per-evitare-il-blocco-ssh)
-    - [11.5 Pattern Classici dalle Slide (Host, DMZ, Transparent Proxy)](#115-pattern-classici-dalle-slide-host-dmz-transparent-proxy)
+    - [11.4 Regole pratiche, ordine delle regole e blocco SSH](#114-regole-pratiche-ordine-delle-regole-e-blocco-ssh)
+    - [11.5 Pattern Classici dalle Slide (Host, DMZ, Transparent Proxy — pronti come script Bash)](#115-pattern-classici-dalle-slide-host-dmz-transparent-proxy--pronti-come-script-bash)
     - [11.6 Salvataggio e Persistenza delle Regole su Debian 13](#116-salvataggio-e-persistenza-delle-regole-su-debian-13)
 12. [Script Bash automatizzati per l'esame: come funzionano e come si eseguono](#12-script-bash-automatizzati-per-lesame-come-funzionano-e-come-si-eseguono)
 
@@ -813,7 +813,7 @@ Su Debian 13, il comando `iptables` utilizza come backend moderno **`iptables-nf
 
 ### 11.2 Firewall Stateful e Connection Tracking
 
-Un firewall **stateful** tiene traccia delle connessioni attive (tupla `<src_ip, src_port, dst_ip, dst_port>` per TCP/UDP, `<src_ip, dst_ip>` per ICMP) tramite i moduli `-m conntrack --ctstate` (moderno, consigliato) o `-m state --state` (classico, usato nelle slide).
+Un firewall **stateful** tiene traccia delle connessioni attive (tupla `<src_ip, src_port, dst_ip, dst_port>` per TCP/UDP, `<src_ip, dst_ip>` per ICMP) tramite il modulo **`-m state --state`** (usato nelle slide del corso; esiste anche la variante moderna equivalente **`-m conntrack --ctstate`**).
 
 | Stato | Significato |
 |---|---|
@@ -857,21 +857,32 @@ sudo iptables -D INPUT -p tcp --dport 80 -j ACCEPT   # elimina per specifica esa
 | `-i <iface>` | Interfaccia di ingresso (`INPUT`, `FORWARD`, `PREROUTING`) | `-i lo`, `-i eth0` |
 | `-o <iface>` | Interfaccia di uscita (`OUTPUT`, `FORWARD`, `POSTROUTING`) | `-o eth1` |
 | `--syn` | Solo pacchetti TCP con `SYN=1, ACK=0` | `-p tcp --syn` |
-| `-m conntrack --ctstate` | Stato connessione (moderno) | `-m conntrack --ctstate ESTABLISHED,RELATED` |
-| `-m state --state` | Stato connessione (sintassi slide) | `-m state --state RELATED,ESTABLISHED` |
+| `-m state --state` | Stato connessione **(sintassi slide del prof)** | `-m state --state RELATED,ESTABLISHED` |
+| `-m conntrack --ctstate` | Stato connessione *(variante moderna equivalente)* | `-m conntrack --ctstate ESTABLISHED,RELATED` |
 | `-m limit --limit` | Rate limiting (anti-DoS / anti-scan) | `-m limit --limit 10/min` |
 | `-m mac --mac-source` | Filtro su MAC address sorgente | `-m mac --mac-source AA:BB:CC:DD:EE:FF` |
 | `-m iprange --src-range` | Intervallo di IP | `-m iprange --src-range 192.168.1.10-192.168.1.20` |
 
-### 11.4 Regole pratiche per evitare il blocco SSH
+### 11.4 Regole pratiche, ordine delle regole e blocco SSH
 
-1. **Mai fare `iptables -P INPUT DROP` prima di aver inserito le regole `ACCEPT`** se sei collegato in SSH: verresti disconnesso all'istante!
-   - Ordine corretto:
-     1. Prima ripristina `-P INPUT ACCEPT` e `-P OUTPUT ACCEPT` se devi resettare, poi `-F`.
-     2. Inserisci tutte le regole `ACCEPT` (loopback, `ESTABLISHED,RELATED`, SSH, servizi...).
-     3. Verifica con `iptables -L -n -v`.
-     4. **Per ultimo** imposta `-P INPUT DROP` (e/o `-P OUTPUT DROP`, `-P FORWARD DROP`).
-2. **Permetti sempre il traffico su loopback (`lo`)**: molti servizi locali (DNS locale, DB, IPC) comunicano su `127.0.0.1`.
+#### Come funziona l'ordine in `iptables` (policy `-P` vs regole `-A`)
+Bisogna distinguere **due cose**:
+1. **Ordine tra le policy (`-P`) e le regole (`-A`)**:
+   - L'output di `iptables-save` (visto nelle slide) stampa *sempre* prima le policy (`:INPUT DROP`, `:FORWARD ACCEPT`, `:OUTPUT ACCEPT`) e poi le regole (`-A`), ma è solo il formato di stampa.
+   - Quando lanci i comandi `iptables` uno alla volta (a mano o da script), **metti sempre `-P INPUT DROP` per ULTIMO**: se lo mettessi prima mentre sei collegato via SSH, chiuderesti subito il traffico in ingresso prima di aver aggiunto `RELATED,ESTABLISHED` / porta 22 e **verresti buttato fuori da SSH all'istante**.
+   - A esecuzione finita il risultato nel kernel è **identico**: la policy di default (`-P`) scatta *sempre* solo se nessuna regola `-A` ha fatto match (e `sudo iptables-save` mostrerà comunque `:INPUT DROP` in cima).
+2. **Ordine tra le regole `-A` dentro la stessa catena**:
+   - Qui **l'ordine è fondamentale**: `iptables` legge le regole **dall'alto verso il basso e vince la PRIMA che fa match** *(al contrario di `sudoers`, dove vince l'ultima!)*.
+   - Se tutte le regole `-A` sono `-j ACCEPT`, invertirle non cambia *cosa* passa (mettere `lo` e `RELATED,ESTABLISHED` in cima è solo più veloce).
+   - Se invece mescoli `ACCEPT` e `DROP` nella stessa catena, un `DROP` generico messo sopra un `ACCEPT` specifico blocca il pacchetto prima che arrivi all'`ACCEPT`.
+
+#### Checklist operativa sicura
+1. **Ordine sicuro per applicare o resettare le regole (senza bloccare SSH)**:
+   1. Prima ripristina `-P INPUT ACCEPT` e `-P OUTPUT ACCEPT` se devi resettare, poi `-F`.
+   2. Inserisci tutte le regole `ACCEPT` (loopback, `RELATED,ESTABLISHED`, SSH, servizi...).
+   3. Verifica con `iptables -L -n -v`.
+   4. **Per ultimo** imposta `-P INPUT DROP` (e/o `-P OUTPUT DROP`, `-P FORWARD DROP`).
+2. **Permetti sempre il traffico su loopback (`lo`)**: `lo` è l'interfaccia interna `127.0.0.1` (non entra traffico esterno, quindi è sicuro al 100%); senza di essa, con `INPUT DROP` si bloccano servizi locali (DNS locale, DB, IPC, test su `127.0.0.1`):
 
    ```bash
    sudo iptables -A INPUT -i lo -j ACCEPT
@@ -880,21 +891,32 @@ sudo iptables -D INPUT -p tcp --dport 80 -j ACCEPT   # elimina per specifica esa
 
 3. **Differenza tra `INPUT` e `OUTPUT` quando blocchi la navigazione**:
    - Se `OUTPUT` ha policy `ACCEPT`, gli utenti locali possono uscire verso Internet.
-   - Se devi bloccare la navigazione in uscita mantenendo attivo un webserver locale (porte 80/443), imposti `OUTPUT DROP` ma consenti `-A OUTPUT -m conntrack --ctstate ESTABLISHED,RELATED -j ACCEPT` così il webserver può *rispondere* alle richieste in ingresso senza che nessuno sulla macchina possa aprire *nuove* connessioni verso Internet.
+   - Se devi bloccare la navigazione in uscita mantenendo attivo un webserver locale (porte 80/443), imposti `OUTPUT DROP` ma consenti `-A OUTPUT -m state --state RELATED,ESTABLISHED -j ACCEPT` così il webserver può *rispondere* alle richieste in ingresso senza che nessuno sulla macchina possa aprire *nuove* connessioni verso Internet.
 
-### 11.5 Pattern Classici dalle Slide (Host, DMZ, Transparent Proxy)
+### 11.5 Pattern Classici dalle Slide (Host, DMZ, Transparent Proxy — pronti come script Bash)
 
 #### A. Configurazione base di un host (slide `071`)
 Blocca tutto in ingresso tranne le risposte alle connessioni iniziate dall'host stesso (e loopback):
 
 ```bash
+#!/bin/bash
+# Reset sicuro (prima ACCEPT, poi flush)
+sudo iptables -P INPUT ACCEPT
+sudo iptables -P FORWARD ACCEPT
+sudo iptables -P OUTPUT ACCEPT
 sudo iptables -F
+
+# Regole consentite in ingresso
 sudo iptables -A INPUT -i lo -j ACCEPT
-sudo iptables -A INPUT -m conntrack --ctstate ESTABLISHED,RELATED -j ACCEPT
+sudo iptables -A INPUT -m state --state RELATED,ESTABLISHED -j ACCEPT
+
+# Policy di default (sempre per ultime!)
 sudo iptables -P INPUT DROP
-sudo iptables -P FORWARD DROP
+sudo iptables -P FORWARD ACCEPT
 sudo iptables -P OUTPUT ACCEPT
 ```
+
+*(Nota: la variante moderna equivalente usa `-m conntrack --ctstate ESTABLISHED,RELATED` al posto di `-m state --state RELATED,ESTABLISHED`.)*
 
 #### B. Firewall con DMZ (slide `071` e `080`)
 Scenario con 3 interfacce sul firewall: `eth0` = Intranet, `eth1` = DMZ, `eth2` = Internet.  
@@ -902,22 +924,33 @@ Policy dalla matrice delle slide:
 - Intranet (`eth0`) → DMZ (`eth1`): permesso (`NEW`)
 - Intranet (`eth0`) → Internet (`eth2`): permesso (`NEW`)
 - Internet (`eth2`) → DMZ (`eth1`): permesso (`NEW`, idealmente ristretto alle sole porte dei servizi esposti es. 80/443)
-- Tutte le risposte: permesse tramite `ESTABLISHED,RELATED`
+- Tutte le risposte: permesse tramite `RELATED,ESTABLISHED`
 - Tutto il resto (es. Internet → Intranet, DMZ → Intranet): **bloccato** (`FORWARD DROP`)
 
 ```bash
+#!/bin/bash
+# Reset sicuro della catena FORWARD
+sudo iptables -P FORWARD ACCEPT
 sudo iptables -F FORWARD
-sudo iptables -A FORWARD -m conntrack --ctstate ESTABLISHED,RELATED -j ACCEPT
-sudo iptables -A FORWARD -i eth0 -o eth1 -m conntrack --ctstate NEW -j ACCEPT
-sudo iptables -A FORWARD -i eth0 -o eth2 -m conntrack --ctstate NEW -j ACCEPT
-sudo iptables -A FORWARD -i eth2 -o eth1 -p tcp -m multiport --dports 80,443 -m conntrack --ctstate NEW -j ACCEPT
+
+# Regole della matrice DMZ (slide 071)
+sudo iptables -A FORWARD -i eth0 -o eth1 -m state --state NEW -j ACCEPT
+sudo iptables -A FORWARD -i eth0 -o eth2 -m state --state NEW -j ACCEPT
+sudo iptables -A FORWARD -i eth2 -o eth1 -m state --state NEW -j ACCEPT
+sudo iptables -A FORWARD -m state --state RELATED,ESTABLISHED -j ACCEPT
+
+# Policy di default per il traffico di passaggio
 sudo iptables -P FORWARD DROP
 ```
+
+*(Per restringere Internet → DMZ solo al webserver 80/443, sostituisci la riga `eth2 -> eth1` con due righe che aggiungono `-p tcp --dport 80` e `-p tcp --dport 443`.)*
 
 #### C. Transparent Web Proxy con Netfilter (esercizio citato in slide `085`)
 Per intercettare il traffico HTTP (porta 80) proveniente dalla rete interna (`eth0`) e redirigerlo trasparentemente verso un proxy locale (es. Squid sulla porta `3128`):
 
 ```bash
+#!/bin/bash
+sudo iptables -t nat -F PREROUTING
 sudo iptables -t nat -A PREROUTING -i eth0 -p tcp --dport 80 -j REDIRECT --to-port 3128
 ```
 
@@ -928,11 +961,11 @@ Le regole `iptables` vivono **solo in RAM** e spariscono al riavvio se non vengo
 #### Salvataggio e ripristino manuale (citati nelle slide)
 
 ```bash
-sudo iptables-save > /etc/iptables.rules       # salva configurazione attuale su file
-sudo iptables-restore < /etc/iptables.rules    # ricarica da file
+sudo iptables-save | sudo tee /etc/iptables.rules > /dev/null   # salva configurazione attuale su file
+sudo iptables-restore < /etc/iptables.rules                     # ricarica da file
 ```
 
-#### Persistenza automatica al boot su Debian
+#### Persistenza automatica al boot su Debian (manuale)
 
 ```bash
 sudo apt update && sudo apt install -y iptables-persistent
@@ -940,7 +973,17 @@ sudo netfilter-persistent save                 # salva in /etc/iptables/rules.v4
 sudo netfilter-persistent reload               # ricarica le regole salvate
 ```
 
-*(In alternativa `sudo sh -c "iptables-save > /etc/iptables/rules.v4"` se `iptables-persistent` è già installato.)*
+#### Persistenza automatica al boot — versione da script Bash (non interattiva)
+*(Senza `debconf-set-selections`, `apt install iptables-persistent` aprirebbe una schermata blu interattiva bloccando lo script!)*
+
+```bash
+#!/bin/bash
+echo iptables-persistent iptables-persistent/autosave_v4 boolean true | sudo debconf-set-selections
+echo iptables-persistent iptables-persistent/autosave_v6 boolean true | sudo debconf-set-selections
+sudo DEBIAN_FRONTEND=noninteractive apt-get update
+sudo DEBIAN_FRONTEND=noninteractive apt-get install -y iptables-persistent
+sudo netfilter-persistent save
+```
 
 ---
 
