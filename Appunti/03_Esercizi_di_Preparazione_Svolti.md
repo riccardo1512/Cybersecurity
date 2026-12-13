@@ -229,7 +229,12 @@ find / -type f -user root -perm -4000 -executable 2>/dev/null
 sudo find / -type f -perm -4000 2>/dev/null
 ```
 
-*(Equivalente simbolico di `-perm -4000`: `-perm -u=s`.)*
+#### Variante con notazione simbolica leggibile (`-u=s`)
+
+```bash
+#!/bin/bash
+sudo find / -type f -perm -u=s 2>/dev/null
+```
 
 ### Come rimuovere un bit SUID sospetto o TUTTI i SUID (hardening)
 Se trovi un singolo eseguibile anomalo con SUID che non dovrebbe averlo:
@@ -246,6 +251,8 @@ sudo chmod u-s /percorso/del/file
   ```bash
   #!/bin/bash
   sudo find / -type f -perm -4000 ! -path "/usr/bin/sudo" -exec chmod u-s {} + 2>/dev/null
+  # Equivalente simbolico:
+  # sudo find / -type f -perm -u=s ! -path "/usr/bin/sudo" -exec chmod u-s {} + 2>/dev/null
   ```
 
 - **Versione che toglie TUTTI i SUID senza eccezioni** *(ATTENZIONE: rompe `sudo`/`su`/`passwd`!)*:
@@ -253,6 +260,8 @@ sudo chmod u-s /percorso/del/file
   ```bash
   #!/bin/bash
   sudo find / -type f -perm -4000 -exec chmod u-s {} + 2>/dev/null
+  # Equivalente simbolico:
+  # sudo find / -type f -perm -u=s -exec chmod u-s {} + 2>/dev/null
   ```
 
 > **Attenzione critica**: `/usr/bin/sudo` ha bisogno del bit SUID `root` per funzionare! Se lo togli, qualsiasi comando `sudo` successivo darà errore (`sudo: /usr/bin/sudo must be owned by uid 0 and have the setuid bit set`). Se devi escludere anche `su` e `passwd`, aggiungi `! -path "/usr/bin/su" ! -path "/usr/bin/passwd"`.
@@ -301,17 +310,21 @@ find / -type f -perm -6000 -ls 2>/dev/null
 #!/bin/bash
 # SUID oppure SGID (OR)
 sudo find / -type f -perm /6000 2>/dev/null
+# Equivalente simbolico:
+# sudo find / -type f -perm /u=s,g=s 2>/dev/null
 ```
 
 ```bash
 #!/bin/bash
 # Sia SUID sia SGID contemporaneamente (AND)
 sudo find / -type f -perm -6000 2>/dev/null
+# Equivalente simbolico:
+# sudo find / -type f -perm -u=s,g=s 2>/dev/null
 ```
 
 > **Attenzione alla differenza tra `/6000` e `-6000`!**
-> - **`-perm /6000`** (con `/`): **OR** → trova tutti i file che hanno SUID **oppure** SGID (almeno uno dei due).
-> - **`-perm -6000`** (con `-`): **AND** → trova *solo* i file che hanno **sia** SUID **sia** SGID attivi contemporaneamente!
+> - **`-perm /6000`** (oppure **`-perm /u=s,g=s`**): **OR** → trova tutti i file che hanno SUID **oppure** SGID (almeno uno dei due).
+> - **`-perm -6000`** (oppure **`-perm -u=s,g=s`**): **AND** → trova *solo* i file che hanno **sia** SUID **sia** SGID attivi contemporaneamente!
 
 ### Versione da script Bash (`es4.sh`)
 
@@ -320,7 +333,12 @@ sudo find / -type f -perm -6000 2>/dev/null
 sudo find / -type f -perm -2000 2>/dev/null
 ```
 
-*(Equivalente simbolico di `-perm -2000`: `-perm -g=s`.)*
+#### Variante con notazione simbolica leggibile (`-g=s`)
+
+```bash
+#!/bin/bash
+sudo find / -type f -perm -g=s 2>/dev/null
+```
 
 ### Come rimuovere un bit SGID sospetto o TUTTI gli SGID (hardening)
 Singolo file:
@@ -334,6 +352,8 @@ sudo chmod g-s /percorso/del/file
 ```bash
 #!/bin/bash
 sudo find / -type f -perm -2000 -exec chmod g-s {} + 2>/dev/null
+# Equivalente simbolico:
+# sudo find / -type f -perm -g=s -exec chmod g-s {} + 2>/dev/null
 ```
 
 ---
@@ -989,13 +1009,18 @@ getent group docker
 ### Procedimento manuale
 
 ```bash
+# Notazione ottale (-0002 = o+w)
 find /home/mario -type f -perm -0002 2>/dev/null
+
+# Notazione simbolica leggibile (-o=w)
+find /home/mario -type f -perm -o=w 2>/dev/null
 ```
 
 Con dettagli dei permessi:
 
 ```bash
 find /home/mario -type f -perm -0002 -ls 2>/dev/null
+find /home/mario -type f -perm -o=w -ls 2>/dev/null
 ```
 
 Per correggerli (hardening):
@@ -1003,20 +1028,29 @@ Per correggerli (hardening):
 ```bash
 chmod o-w <percorso_file>
 # oppure in blocco su tutta la home:
-find /home/mario -type f -perm -0002 -exec chmod o-w {} +
+find /home/mario -type f -perm -o=w -exec chmod o-w {} +
 ```
 
 ### Versione da script Bash (`es12.sh`)
 
 ```bash
 #!/bin/bash
-set -euo pipefail
-
 UTENTE="mario"
-sudo find "/home/$UTENTE" -type f -perm -0002 2>/dev/null || true
+sudo find "/home/$UTENTE" -type f -perm -0002 2>/dev/null
 
 # Se richiesto anche l'hardening automatico (rimozione o+w), decommenta:
-# sudo find "/home/$UTENTE" -type f -perm -0002 -exec chmod o-w {} + 2>/dev/null || true
+# sudo find "/home/$UTENTE" -type f -perm -0002 -exec chmod o-w {} + 2>/dev/null
+```
+
+#### Variante con notazione simbolica leggibile (`-o=w`)
+
+```bash
+#!/bin/bash
+UTENTE="mario"
+sudo find "/home/$UTENTE" -type f -perm -o=w 2>/dev/null
+
+# Se richiesto anche l'hardening automatico (rimozione o+w), decommenta:
+# sudo find "/home/$UTENTE" -type f -perm -o=w -exec chmod o-w {} + 2>/dev/null
 ```
 
 ---
@@ -1028,7 +1062,11 @@ sudo find "/home/$UTENTE" -type f -perm -0002 2>/dev/null || true
 ### Procedimento manuale
 
 ```bash
+# Notazione ottale (-0002 = o+w)
 find /home/mario -type d -perm -0002 2>/dev/null
+
+# Notazione simbolica leggibile (-o=w)
+find /home/mario -type d -perm -o=w 2>/dev/null
 ```
 
 Con dettagli (e variante per evidenziare quelle particolarmente critiche, ovvero **senza sticky bit**):
@@ -1036,6 +1074,10 @@ Con dettagli (e variante per evidenziare quelle particolarmente critiche, ovvero
 ```bash
 find /home/mario -type d -perm -0002 -ls 2>/dev/null
 find /home/mario -type d -perm -0002 ! -perm -1000 -ls 2>/dev/null
+
+# Equivalenti con notazione simbolica leggibile:
+find /home/mario -type d -perm -o=w -ls 2>/dev/null
+find /home/mario -type d -perm -o=w ! -perm -o=t -ls 2>/dev/null
 ```
 
 Per correggerle (hardening):
@@ -1048,13 +1090,22 @@ chmod o-w <percorso_cartella>
 
 ```bash
 #!/bin/bash
-set -euo pipefail
-
 UTENTE="mario"
-sudo find "/home/$UTENTE" -type d -perm -0002 2>/dev/null || true
+sudo find "/home/$UTENTE" -type d -perm -0002 2>/dev/null
 
 # Se richiesto anche l'hardening automatico (rimozione o+w), decommenta:
-# sudo find "/home/$UTENTE" -type d -perm -0002 -exec chmod o-w {} + 2>/dev/null || true
+# sudo find "/home/$UTENTE" -type d -perm -0002 -exec chmod o-w {} + 2>/dev/null
+```
+
+#### Variante con notazione simbolica leggibile (`-o=w`)
+
+```bash
+#!/bin/bash
+UTENTE="mario"
+sudo find "/home/$UTENTE" -type d -perm -o=w 2>/dev/null
+
+# Se richiesto anche l'hardening automatico (rimozione o+w), decommenta:
+# sudo find "/home/$UTENTE" -type d -perm -o=w -exec chmod o-w {} + 2>/dev/null
 ```
 
 ---
@@ -1075,6 +1126,18 @@ sudo chage -M 1 tempuser
 - *(Opzionale)* `-W 0`: nessun giorno di preavviso, oppure `-d 0` se vuoi forzare il cambio immediato al primo login.
 
 ### Versione da script Bash (`es14.sh`)
+
+```bash
+#!/bin/bash
+NUOVO_UTENTE="tempuser"
+PASSWORD="TempPass!2026"
+
+sudo useradd -m -s /bin/bash "$NUOVO_UTENTE"
+echo "${NUOVO_UTENTE}:${PASSWORD}" | sudo chpasswd
+sudo chage -M 1 "$NUOVO_UTENTE"
+```
+
+#### Variante con controllo se l'utente esiste già
 
 ```bash
 #!/bin/bash

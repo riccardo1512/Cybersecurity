@@ -13,6 +13,7 @@ Guida teorico-pratica unificata per la prova di **Hardening** del corso di **Cyb
 
 1. [Checklist di Manual Vulnerability Assessment e Hardening](#1-checklist-di-manual-vulnerability-assessment-e-hardening)
 2. [Comandi Base di Terminale e Directory Chiave](#2-comandi-base-di-terminale-e-directory-chiave)
+    - [Ricerca di file, directory e testi (`ls`, `find`, `grep`, `which`)](#ricerca-di-file-directory-e-testi-ls-find-grep-which)
     - [Python, pacchetti e venv in laboratorio (Debian)](#python-pacchetti-e-venv-in-laboratorio-debian)
 3. [Servizi e systemd](#3-servizi-e-systemd)
 4. [Access Control Unix, Permessi, SUID, SGID e Sticky Bit](#4-access-control-unix-permessi-suid-sgid-e-sticky-bit)
@@ -65,6 +66,96 @@ Richiamati in `00_Prerequisiti.pdf` per lavorare agevolmente in laboratorio su D
 | Processi e ambiente | `ps aux`, `htop`, `env`, `$PATH`, `$IFS`, `~`, `!!` (ripete ultimo comando, es. `sudo !!`) |
 | Redirect e concatenazione | `>` (sovrascrive), `>>` (append), `2>/dev/null` (scarta errori), `\|` (pipe), `&&` (se successo), `;` (sequenza), `&` (background) |
 | Directory critiche | `/etc` (configurazioni), `/var/log` (file di log), `/proc` (stato kernel e processi), `/dev` (device), `/home` (home utenti) |
+
+### Ricerca di file, directory e testi (`ls`, `find`, `grep`, `which`)
+
+#### `ls` — Elencare file, cartelle e permessi
+
+```bash
+ls -l                    # lista dettagliata (tipo, permessi, owner, group, dimensione, data)
+ls -la                   # include anche i file nascosti (che iniziano con ".")
+ls -lh                   # dimensioni leggibili (K, M, G)
+ls -ld /var/log          # mostra i permessi della CARTELLA stessa (senza elencarne il contenuto!)
+ls -laR /home/mario      # elenco ricorsivo (-R) di tutte le sottocartelle
+ls -ltr                  # ordina per data di modifica (i più recenti in fondo)
+```
+
+*(Prima lettera dell'output di `ls -l` = tipo di oggetto: `-` file normale, `d` directory, `l` link simbolico, `s` socket Unix, `p` pipe, `b`/`c` device.)*
+
+#### `find` — Ricerca ricorsiva di file e cartelle
+
+Sintassi generale: `find <cartella_partenza> [filtri...] [azione]`  
+Di default `find` è **sempre ricorsivo** (scende in tutte le sottocartelle). Aggiungi `2>/dev/null` in fondo quando cerchi da `/` per nascondere i `Permission denied`.
+
+```bash
+# Per tipo (-type): f = file normale, d = directory, l = symlink
+find /home/mario -type f                      # tutti i file dentro /home/mario
+find /home/mario -type d                      # tutte le directory dentro /home/mario
+
+# Per nome (-name case-sensitive, -iname case-insensitive)
+find /etc -name "*.conf" 2>/dev/null          # tutti i file .conf in /etc
+find /home -iname "*password*" 2>/dev/null    # cerca "password" ignorando maiuscole/minuscole
+
+# Limitare la profondità della ricorsione
+find /var/log -maxdepth 1 -type f             # SOLO primo livello (non scende nelle sottocartelle)
+find /var/log -maxdepth 2 -type d             # massimo 2 livelli di profondità
+
+# Per proprietario o gruppo
+find / -user mario 2>/dev/null                # tutti i file di proprietà di mario
+find / -group docker 2>/dev/null              # tutti i file del gruppo docker
+
+# Per dimensione o data di modifica
+find /var/log -type f -size +10M              # file più grandi di 10 MB (-10M = più piccoli)
+find /etc -type f -mtime -1 2>/dev/null       # file modificati nelle ultime 24 ore
+
+# Per permessi (-perm) — versione OTTALE:
+#   -perm 600    -> permessi ESATTAMENTE uguali a 600
+#   -perm -XXXX  -> ALMENO tutti i bit indicati (AND)
+#   -perm /XXXX  -> ALMENO UNO dei bit indicati (OR)
+find / -type f -perm -4000 2>/dev/null                            # SUID
+find / -type f -perm -2000 2>/dev/null                            # SGID
+find / -type f -perm /6000 2>/dev/null                            # SUID OPPURE SGID
+find / -type f -perm -6000 2>/dev/null                            # SUID E SGID insieme
+find /home/mario -type f -perm -0002 2>/dev/null                  # file scrivibili da tutti (o+w)
+find /home/mario -type d -perm -0002 ! -perm -1000 2>/dev/null    # dir scrivibili da tutti SENZA sticky bit
+
+# Per permessi (-perm) — versione SIMBOLICA (con lettere, molto più leggibile!):
+#   -perm u=rw        -> ESATTAMENTE rw------- (equivale a 600; in find si parte da 0000)
+#   -perm -<lettere>  -> ALMENO tutti i bit indicati (AND)
+#   -perm /<lettere>  -> ALMENO UNO dei bit indicati (OR)
+find / -type f -perm -u=s 2>/dev/null                             # SUID (equiv: -4000)
+find / -type f -perm -g=s 2>/dev/null                             # SGID (equiv: -2000)
+find / -type f -perm /u=s,g=s 2>/dev/null                         # SUID OPPURE SGID (equiv: /6000)
+find / -type f -perm -u=s,g=s 2>/dev/null                         # SUID E SGID insieme (equiv: -6000)
+find /home/mario -type f -perm -o=w 2>/dev/null                   # file scrivibili da tutti (equiv: -0002)
+find /home/mario -type d -perm -o=w ! -perm -o=t 2>/dev/null      # dir scrivibili da tutti SENZA sticky bit (equiv: -0002 ! -1000)
+
+# Operatori logici: -a (AND, implicito), -o (OR, raggruppa con \( ... \)), ! (NOT)
+find / -type f \( -name "*.sh" -o -name "*.py" \) 2>/dev/null
+
+# Azioni sui risultati (-ls, -exec, -delete)
+find /home/mario -type f -perm -0002 -ls                          # stampa come ls -l
+find /home/mario -type f -perm -0002 -exec chmod o-w {} \;        # esegue chmod o-w su ogni file trovato
+find /tmp -name "*.tmp" -delete                                   # elimina (testa sempre PRIMA senza -delete!)
+```
+
+#### `grep` — Cercare testo dentro i file (anche ricorsivamente)
+
+```bash
+grep "root" /etc/passwd                  # righe che contengono "root"
+grep -i "error" /var/log/boot.log        # -i = ignora maiuscole/minuscole
+grep -n "PermitRootLogin" /etc/ssh/sshd_config   # -n = mostra numero di riga
+grep -v "^#" /etc/ssh/sshd_config        # -v = inverte (nasconde le righe che iniziano con #)
+grep -rn "password" /etc/pam.d/          # -r = ricorsivo su tutta la cartella, -n = numero riga
+grep -E "PermitRootLogin|PasswordAuthentication" /etc/ssh/sshd_config   # -E = regex estese (OR con |)
+```
+
+#### `which` e `whereis` — Trovare il percorso di un comando
+
+```bash
+which nmap                               # percorso assoluto nel $PATH (es. /usr/bin/nmap — serve per sudoers!)
+whereis nmap                             # mostra binario, sorgenti e pagine man
+```
 
 ### Python, pacchetti e venv in laboratorio (Debian)
 - **Non copiare una cartella `venv/` da un altro PC/distro** (es. da Arch a Debian tramite chiavetta): i `venv` contengono symlink e binari legati alla versione esatta di Python e `glibc` locale. Sulla chiavetta porta **solo gli script `.py`** (e gli appunti).
