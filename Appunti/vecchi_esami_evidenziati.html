@@ -1,0 +1,3316 @@
+<!DOCTYPE html>
+<html lang="it">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Vecchi Esami Cybersecurity — Domande Evidenziate per l'Esonero</title>
+  <style>
+    :root {
+      --hl-bg: #fff59d;
+      --hl-border: #fbc02d;
+      --out-bg: #f8f9fa;
+      --out-border: #cfd8dc;
+      --out-text: #78909c;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: #eef1f5;
+      color: #1f2937;
+      margin: 0;
+      padding: 0;
+      line-height: 1.5;
+    }
+
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      background: #1e293b;
+      color: #f8fafc;
+      padding: 14px 24px;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.2);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .topbar h1 {
+      margin: 0;
+      font-size: 1.1rem;
+      font-weight: 700;
+    }
+
+    .stats {
+      font-size: 0.88rem;
+      color: #cbd5e1;
+      margin-top: 2px;
+    }
+
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .btn {
+      border: 1px solid #475569;
+      background: #334155;
+      color: #f8fafc;
+      padding: 7px 14px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 0.88rem;
+      font-weight: 500;
+      transition: background 0.15s;
+    }
+
+    .btn:hover {
+      background: #475569;
+    }
+
+    .btn.active {
+      background: #facc15;
+      color: #1e293b;
+      border-color: #eab308;
+      font-weight: 700;
+    }
+
+    .btn-print {
+      background: #2563eb;
+      border-color: #1d4ed8;
+    }
+
+    .btn-print:hover {
+      background: #1d4ed8;
+    }
+
+    .container {
+      max-width: 1120px;
+      margin: 24px auto;
+      padding: 0 18px 60px;
+    }
+
+    .legend {
+      background: #fff;
+      border-radius: 10px;
+      padding: 16px 20px;
+      margin-bottom: 22px;
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.06);
+      font-size: 0.92rem;
+    }
+
+    .legend-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 18px;
+      align-items: center;
+      margin-bottom: 8px;
+    }
+
+    .swatch-hl {
+      background: var(--hl-bg);
+      border-bottom: 2px solid var(--hl-border);
+      padding: 2px 8px;
+      border-radius: 3px;
+      font-weight: 600;
+    }
+
+    .swatch-out {
+      background: var(--out-bg);
+      border: 1px solid var(--out-border);
+      color: var(--out-text);
+      padding: 2px 8px;
+      border-radius: 3px;
+    }
+
+    .exam {
+      background: #fff;
+      border-radius: 10px;
+      padding: 20px 24px;
+      margin-bottom: 24px;
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.07);
+    }
+
+    .exam-header {
+      margin: 0 0 16px 0;
+      padding-bottom: 10px;
+      border-bottom: 2px solid #e2e8f0;
+      font-size: 1.2rem;
+      color: #0f172a;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .file-tag {
+      font-size: 0.8rem;
+      font-weight: 500;
+      color: #64748b;
+      font-family: Consolas, "Courier New", monospace;
+    }
+
+    .question {
+      margin-bottom: 16px;
+      border-radius: 8px;
+      padding: 12px 16px;
+    }
+
+    .question.in-scope {
+      background: #fffde7;
+      border-left: 5px solid var(--hl-border);
+    }
+
+    .question.out-of-scope {
+      background: var(--out-bg);
+      border-left: 5px solid var(--out-border);
+      color: var(--out-text);
+    }
+
+    .question.mixed-scope {
+      padding: 0;
+      border: 1px dashed #cbd5e1;
+      border-radius: 8px;
+      overflow: hidden;
+    }
+
+    .sub-part {
+      padding: 10px 16px;
+    }
+
+    .sub-part.sub-intro,
+    .sub-part.in-scope {
+      background: #fffde7;
+      border-left: 5px solid var(--hl-border);
+    }
+
+    .sub-part.out-of-scope {
+      background: var(--out-bg);
+      border-left: 5px solid var(--out-border);
+      color: var(--out-text);
+    }
+
+    mark.hl {
+      background-color: var(--hl-bg);
+      color: #111827;
+      padding: 1px 2px;
+      border-radius: 2px;
+      -webkit-box-decoration-break: clone;
+      box-decoration-break: clone;
+    }
+
+    pre.q-text {
+      margin: 0;
+      white-space: pre-wrap;
+      word-wrap: break-word;
+      font-family: Consolas, "Cascadia Mono", "Courier New", monospace;
+      font-size: 0.9rem;
+      line-height: 1.48;
+    }
+
+    .q-badge {
+      display: inline-block;
+      font-size: 0.75rem;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: 4px;
+      margin-bottom: 6px;
+    }
+
+    .out-badge {
+      background: #e2e8f0;
+      color: #475569;
+    }
+
+    .unavailable-msg {
+      color: #94a3b8;
+      font-style: italic;
+      font-size: 0.92rem;
+    }
+
+    body.filter-in .out-of-scope,
+    body.filter-in .exam.unavailable {
+      display: none;
+    }
+
+    body.filter-out .in-scope,
+    body.filter-out .sub-intro,
+    body.filter-out .exam.unavailable {
+      display: none;
+    }
+
+    @media print {
+
+      .topbar,
+      .controls {
+        display: none !important;
+      }
+
+      body {
+        background: #fff;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+      }
+
+      .container {
+        max-width: 100%;
+        margin: 0;
+        padding: 0;
+      }
+
+      .exam {
+        box-shadow: none;
+        border: 1px solid #cbd5e1;
+        page-break-inside: avoid;
+      }
+
+      mark.hl {
+        background-color: #fff59d !important;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <div class="topbar">
+    <div>
+      <h1>Vecchi Esami Cybersecurity — Evidenziatore Programma Esonero</h1>
+      <div class="stats">Domande/sottodomande in programma (evidenziate): <strong>146</strong> &nbsp;|&nbsp; Fuori
+        programma: <strong>42</strong> &nbsp;|&nbsp; Appelli estratti: <strong>28</strong></div>
+    </div>
+    <div class="controls">
+      <button class="btn active" onclick="setFilter('all', this)">Tutte</button>
+      <button class="btn" onclick="setFilter('in', this)">Solo Evidenziate (Esonero)</button>
+      <button class="btn" onclick="setFilter('out', this)">Solo Fuori Programma</button>
+      <button class="btn btn-print" onclick="window.print()">Stampa / PDF</button>
+    </div>
+  </div>
+
+  <div class="container">
+    <div class="legend">
+      <div class="legend-row">
+        <span class="swatch-hl">Testo evidenziato in giallo</span> = Argomento presente nei PDF della tua cartella (puoi
+        rispondere all'esonero)
+      </div>
+      <div class="legend-row">
+        <span class="swatch-out">Testo non evidenziato (grigio)</span> = Argomento NON presente nei PDF della cartella
+        (es. Bitcoin/Blockchain/Smart Contracts, ADS/Merkle Hash Tree, Sicurezza Windows, SELinux, Common Criteria/EAL,
+        DPS/Legge 196/2003, SGSI/ISO 27001, Biba, SSL cipher suites)
+      </div>
+    </div>
+
+    <section class="exam">
+      <h2 class="exam-header">Appello del 07.09.2022 <span class="file-tag">exams/sicurezza_2022-09-07.pdf</span></h2>
+
+      <div class="question in-scope" data-status="in">
+        <pre class="q-text"><mark class="hl">1. Spiega brevemente in cosa consiste l’attacco cross-site scripting persistente e fai un esempio.
+--
+|spiega
+|
+|esempio
+--</mark></pre>
+      </div>
+      <div class="question in-scope" data-status="in">
+        <pre class="q-text"><mark class="hl">2. Discuti brevemente i principi di progettazione “isolamento” e “semplicità”. Tra loro c’è una sinergia o un antagonismo? Spiega.
+--
+|isolamento
+|
+|semplicità
+|
+|sinergia o antagonismo? Spiega.
+--</mark></pre>
+      </div>
+      <div class="question in-scope" data-status="in">
+        <pre class="q-text"><mark class="hl">3. Chiavi di sessione
+   3.1. Che significa key rollover? che vantaggi da?
+
+ 3.2. Mostra un protocollo di autenticazione e scambio di chiave di sessione dotato della proprietà di perfect forward secrecy.
+           A                                                 B</mark></pre>
+      </div>
+      <div class="question in-scope" data-status="in">
+        <pre class="q-text"><mark class="hl">4. Access control e autenticazione
+ 4.1. Descrivi i concetti di discretionary access control e mandatory access control.
+
+4.2. Descrivi il sistema di autenticazione PAM.</mark></pre>
+      </div>
+      <div class="question in-scope" data-status="in">
+        <pre
+          class="q-text"><mark class="hl">5. Considera la rete in figura. Non vi sono nat ed il routing è configurato correttamente. La policy di sicurezza, secondo cui il traffico tra le sedi è filtrato, è espressa dalla matrice di accesso mostrata. Fornisci una configurazione per i firewall di Roma e Milano per realizzare la policy preferibilmente usando la sintassi di netfilter. (VEDI IMMAGINE SUL FILE VERO)</mark></pre>
+      </div>
+      <div class="question out-of-scope" data-status="out">
+        <div class="q-badge out-badge">Fuori programma — Bitcoin (fuori programma)</div>
+        <pre class="q-text">6. Bitcoin.
+   6.1. Descrivi come sono fatte le transazioni in bitcoin.
+
+   6.2. Descrivi il contenuto dei blocchi di Bitcoin.
+
+   6.3. Spiega cosa significa proof of work in Bitcoin.</pre>
+      </div>
+    </section>
+    <section class="exam">
+      <h2 class="exam-header">Appello del 08.07.2022 <span class="file-tag">exams/sicurezza_2022-07-08.pdf</span></h2>
+
+      <div class="question in-scope" data-status="in">
+        <pre class="q-text"><mark class="hl">1. Analisi dei rischi
+   1.1. Considera la pianificazione della sicurezza, ed in particolare la fase di analisi del rischio. Che documento
+        produce questa fase? Descrivilo. Perché l’analisi del rischio è importante? In che rapporto è questa fase
+        con la parte di progetto di contromisure?
+Output dell’analisi del rischio
+
+Importanza
+
+Rapporto con le contromisure
+
+   1.2. Considera il piano impatto-frequenza (alle volte anche detto impatto-probabilità) del singolo evento
+        avverso legato ad un rischio. Usa tale schema per descrivere, a parole e graficamente, tutti i vari casi che
+        si pongono circa il trattamento dei rischi.</mark></pre>
+      </div>
+      <div class="question in-scope" data-status="in">
+        <pre
+          class="q-text"><mark class="hl">2. Network Intrusion Detection Systems (NIDS).
+ 2.1. Elenca i componenti architetturali principali di un NIDS descrivendo brevemente ciascuno di essi.
+
+ 2.2. Falsi positivi e falsi negativi: descrivi brevemente cosa sono e che problemi comportano.
+
+ 2.3. Descrivi brevemente le problematiche di scalabilità di un NIDS e le tipologie di traffico più critiche.</mark></pre>
+      </div>
+      <div class="question in-scope" data-status="in">
+        <pre class="q-text"><mark class="hl">3. Hash crittografici.
+   3.1. Descrivi brevemente cosa è un hash crittografico e in dettaglio la sua proprietà di non invertibilità.
+breve descrizione
+
+proprietà di non invertibilità
+
+3.2. Descrivi la tecnica nota come rainbow tables per attaccare la proprietà di non invertibilità.</mark></pre>
+      </div>
+      <div class="question in-scope" data-status="in">
+        <pre class="q-text"><mark class="hl">4. Sicurezza del codice: persistent cross site scripting (XSS). Considera una architettura a tre livelli composta
+   dai seguenti elementi architetturali: client web, application server, database. Descrivi l’attacco presistent XSS
+   mostrando le elaborazioni fatte da ciascun elemento architetturale e descrivendo i suoi dati di input e di output
+   durante l’attacco. Metti in luce gli aspetti critici per la sicurezza. Cerca di spiegare alcuni dettagli tecnici che
+   pensi siano rilevanti. Se pensi sia utile, puoi fare ulteriori ipotesi sull’architettura ma rendile esplicite nelle
+   risposte.</mark></pre>
+      </div>
+      <div class="question in-scope" data-status="in">
+        <pre class="q-text"><mark class="hl">5. Protocolli AAA.
+   5.1. A che serve un protocollo AAA? Rispondi in astratto (gli esempi sono richiesti nel prossimo punto).
+
+   5.2. Per ciascuna “A” fornisci una esempio di una realizzazione tecnologica o commenta un aspetto tecnologico
+        rilevante.
+
+- A…………….
+Esempio o aspetto tecnologico.
+
+- A…………….
+Esempio o aspetto tecnologico.
+
+- A…………….
+Esempio o aspetto tecnologico.</mark></pre>
+      </div>
+      <div class="question out-of-scope" data-status="out">
+        <div class="q-badge out-badge">Fuori programma — Blockchain / Bitcoin / Eclipse (fuori programma)</div>
+        <pre class="q-text">6. Blockchain e consenso.
+   6.1. Spiega il concetto di consenso in astratto ed il suo ruolo nell’ambito di una qualsiasi blockchain.
+
+6.2. Spiega come funziona il consenso di Bitcoin, cioè il cosiddetto proof-of-work.
+
+  6.3. Spiega l’attacco Eclipse.</pre>
+      </div>
+    </section>
+    <section class="exam">
+      <h2 class="exam-header">Appello del 17.02.2022 <span class="file-tag">exams/sicurezza_2022-02-17.pdf</span></h2>
+
+      <div class="question in-scope" data-status="in">
+        <pre class="q-text"><mark class="hl">1. Principi. Discuti brevemente i principi di progettazione “semplicità” e “defence-in-depth”. Tra loro c’è una
+   sinergia o un antagonismo? Spiega.
+Semplicità
+
+defence-in-depth
+
+sinergia o antagonismo? Spiega.</mark></pre>
+      </div>
+      <div class="question in-scope" data-status="in">
+        <pre class="q-text"><mark class="hl">2. Perfect forward secrecy (PFS).
+ 2.1. Quando le chiavi crittografiche private (segreti a lungo termine) vengono pubblicate, un protocollo dotato
+      di PFS cosa garantisce, che un normale protocollo senza PFS non garantisce?
+
+ 2.2. Mostra il protocollo Diffie-Hellman e spiega perché è dotato della proprietà PFS.
+                A                                                                     B
+
+Perche è dotato di PFS?
+
+2.3. Supponi che un hacker C abbia ottenuto i segreti a lungo termine di A e B e C abbia accesso in sola lettura
+      al canale di comunicazione tra A e B. A e B usano un protocollo dotato di PFS. Può C ottenere il contenuto
+      di una comunicazione tra A e B? Perché?
+Si o no?
+
+Perché?</mark></pre>
+      </div>
+      <div class="question in-scope" data-status="in">
+        <pre class="q-text"><mark class="hl">3. Sicurezza del codice. Considera il seguente codice che legge da standard input una stringa e chiama il
+   comando “report” passandogli come argomento sulla riga di comando la stringa letta.
+      int main(int argc, char** argv) {
+             short len; /* intero di 2 bytes con segno */
+             char buffer[1000];
+             char cmd[1007];
+             read(stdin, &amp;len, 2); /*legge l’intero direttamente in binario*/
+             if ( len &gt;= 999 ) {
+                   . . . /* gestione errore */
+             }
+             read(stdin, buffer, len);
+             buffer[len]=’\0’;    /*termina con zero*/
+             strcpy(cmd, “report “);/* “report &lt;arg&gt;” è un comando fidato che genera output
+                                         nel file &lt;arg&gt;*/
+             strcat(cmd, buffer); /* copia buffer in coda alla stringa contenuta in cmd */
+             system(cmd);
+  }
+  3.1. Elenca le vulnerabilità che pensi siano presenti in questo codice con una breve descrizione del problema.
+
+  3.2. Suggerisci delle modifiche al codice per risolvere ciascuna vulnerabilità.</mark></pre>
+      </div>
+      <div class="question in-scope" data-status="in">
+        <pre class="q-text"><mark class="hl">4. Logging. Rispondi alle seguenti domande sul logging e sul protocollo syslog.
+ 4.1. In un sistema che può essere obiettivo di hacking, perché è importante la sicurezza dei log?
+
+4.2. Elenca tre azioni, con una brevissima descrizione, per proteggere l’integrità dei log e per rendere più
+      semplice il loro utilizzo/sfruttamento ai fini dell’auditing.
+
+ 4.3. Che ruolo ha il protocollo di rete syslog nella gestione dei log in una organizzazione?</mark></pre>
+      </div>
+      <div class="question out-of-scope" data-status="out">
+        <div class="q-badge out-badge">Fuori programma — Smart contracts / Ethereum (fuori programma)</div>
+        <pre class="q-text">5. Smart contracts in Ethereum
+   Considera il seguente smart contract scritto in solidity eseguito da una blockchain di 25 nodi.
+              contract Prova {
+                   uint256 valore;
+                   function memorizza(uint256 num) public {
+                         if ( num &lt; 10 ) { valore = num; }
+                   }
+              }
+   Considera la variabile di stato valore. Dove è memorizzata? Cosa puoi dire della confidenzialità del suo
+  contenuto? Cosa puoi dire sull’integrità del suo contenuto?
+Dove è memorizzata?
+
+Confidenzialità?
+
+Integrità?</pre>
+      </div>
+      <div class="question in-scope" data-status="in">
+        <pre class="q-text"><mark class="hl">6. Networking.
+   Considera la rete in figura con le configurazioni dei firewall date sotto. Non vi sono nat ed il routing è
+   configurato correttamente.
+                                        10.11.1.0/24                                   10.11.2.0/24
+                                                               firewall
+                                  Milano1              eth1                  eth2              Milano2
+
+                                                                      eth0
+
+                                     10.22.1.0/24                                         10.22.2.0/24
+                                                        firewall      eth0
+                                     Roma1                                                   Roma2
+                                                       eth1               eth2
+Roma
+:FORWARD DROP
+-A FORWARD –i eth1 –m state --state NEW –j ACCEPT
+-A FORWARD –i eth2 –m state --state NEW –j ACCEPT
+-A FORWARD –m state --state ESTABLISHED –j ACCEPT
+Milano
+:FORWARD DROP
+-A FORWARD –i eth0 –s 10.22.2.0/24 –m state --state NEW –j ACCEPT
+-A FORWARD –o eth0 –m state --state NEW –j ACCEPT
+-A FORWARD –m state --state ESTABLISHED –j ACCEPT
+
+   6.1. Esprimi la policy realizzata dal sistema dei due firewall, con le configurazioni mostrate, compilando la
+        matrice di accesso corrispondente (supponi un comportamento non malevolo degli utenti). Inserisci Q se
+        passa il primo pacchetto (Query), R se passano solo i pacchetti successivi al primo (Response).
+
+   6.2. Supponi che nella rete vi siano utenti malevoli. Date la configurazione di sopra, vedi un modo per aggirare
+        almeno una parte della policy? Descrivi la vulnerabilità e suggerisci una possibile soluzione.
+vulnerabilità
+
+soluzione</mark></pre>
+      </div>
+    </section>
+    <section class="exam">
+      <h2 class="exam-header">Appello del 21.09.2021 <span class="file-tag">exams/sicurezza_2021-09-21.pdf</span></h2>
+
+      <div class="question in-scope" data-status="in">
+        <pre class="q-text"><mark class="hl">1. Networking.
+   Considera la rete in figura con le configurazioni dei firewall date sotto. Non vi sono nat ed il routing è configurato correttamente.
+                                                   10.11.1.0/24                                   10.11.2.0/24
+                                                                          firewall
+                                            Milano1               eth1                  eth2              Milano2
+
+                                                                                 eth0
+
+                                                10.22.1.0/24                                         10.22.2.0/24
+                                                                   firewall      eth0
+                                               Roma1                                                    Roma2
+                                                                  eth1               eth2
+Roma
+:FORWARD DROP
+-A FORWARD –o eth0 –m state --state NEW –j ACCEPT
+-A FORWARD –i eth0 –s 10.11.1.0/24 –m state --state NEW –j ACCEPT
+-A FORWARD –m state --state ESTABLISHED –j ACCEPT
+Milano
+:FORWARD DROP
+-A FORWARD –o eth0 –m state --state NEW –j ACCEPT
+-A FORWARD –i eth0 -o eth2 –m state --state NEW –j ACCEPT
+-A FORWARD –m state --state ESTABLISHED –j ACCEPT
+
+   1.1. Esprimi la policy realizzata dal sistema dei due firewall, con le configurazioni mostrate, compilando la
+        matrice di accesso corrispondente (supponi un comportamento non malevolo degli utenti). Inserisci Q se
+        passa il primo pacchetto (Query), R se passano solo i pacchetti successivi al primo (Response).  -----
+
+   1.2. Supponi che nella rete vi siano utenti malevoli. Date la configurazione di sopra, vedi un modo per aggirare
+        almeno una parte della policy? Descrivi la vulnerabilità e fornisci una soluzione.
+vulnerabilità
+
+soluzione</mark></pre>
+      </div>
+      <div class="question in-scope" data-status="in">
+        <pre class="q-text"><mark class="hl">2. Gli attacchi al login possono essere classificati in on-line (in cui il prompt di login è accessibile via rete) e off-
+   line (in cui il database utenti/password è disponibile in locale all’attaccante con gli hash delle password).
+   Compila la seguente tabella.
+                            On-line                                    Off-line
+     Che contromisure
+     suggerisci per i due
+     tipi di attacchi?
+
+     Quali sono secondo
+     te le criticità o
+     difficoltà principali
+     per l’attaccante?
+
+     Quali sono secondo
+     te le criticità o
+     difficoltà principali
+     per chi deve
+     mitigare il rischio
+     di un tale tipo di
+     attacchi?</mark></pre>
+      </div>
+      <div class="question in-scope" data-status="in">
+        <pre class="q-text"><mark class="hl">3. Birthday attack. Descrivi il birthday attack per gli hash crittografici. In particolare, descrivi obiettivo
+   dell’attacco, principio statistico su cui è basato e impatto sulle tecniche di firma digitale.
+Obiettivo.
+
+Principio statistico su cui si basa.
+
+Impatto sulla firma digitale.</mark></pre>
+      </div>
+      <div class="question in-scope" data-status="in">
+        <pre class="q-text"><mark class="hl">4. Sicurezza del codice (XSS e CSRF). Rispondi alle seguenti domande sulla sicurezza delle WEB applications.
+   4.1. Descrivi un attacco XSS (cross-site scripting) facendo un esempio con degli stralci di codice e spiegando
+        cosa avviene, lato client e lato server passo passo.
+
+   4.2. Che tecnica potrebbe usare il browser per accorgersi di un XSS durate l’esecuzione?
+
+4.3. Descrivi un attacco CSRF (cross-site request forgery) facendo un esempio e spiegando cosa avviene lato
+       client e lato server, in quali condizioni l’attacco funziona e il ruolo della sessione.
+
+  4.4. Descrivi le tipiche contromisure per contrastare gli attacchi CSRF.</mark></pre>
+      </div>
+      <div class="question mixed-scope" data-status="mixed">
+        <div class="sub-part sub-intro">
+          <pre
+            class="q-text"><mark class="hl">5. Auditing. Rispondi alle seguenti domande circa vari aspetti dell’auditing in ambito cybersecurity.</mark></pre>
+        </div>
+        <div class="sub-part in-scope" data-status="in">
+          <pre
+            class="q-text"><mark class="hl">   5.1. Descrivi in sintesi l’idea di auditing in ambito cybersecurity.</mark></pre>
+        </div>
+        <div class="sub-part out-of-scope" data-status="out">
+          <div class="q-badge out-badge">Fuori programma — SGSI (fuori programma)</div>
+          <pre class="q-text">  5.2. Descrivi in sintesi che cosa è un Sistema di gestione della sicurezza (SGSI).</pre>
+        </div>
+        <div class="sub-part out-of-scope" data-status="out">
+          <div class="q-badge out-badge">Fuori programma — SGSI (fuori programma)</div>
+          <pre class="q-text">  5.3. Descrivi in sintesi che rapporto c’è tra le attività di auditing e il SGSI.</pre>
+        </div>
+        <div class="sub-part in-scope" data-status="in">
+          <pre class="q-text"><mark class="hl">5.4. Descrivi in sintesi che cosa è un SIEM.</mark></pre>
+        </div>
+        <div class="sub-part in-scope" data-status="in">
+          <pre
+            class="q-text"><mark class="hl">  5.5. Descrivi in sintesi che supporto fornisce il SIEM nell’ambito dell’auditing.</mark></pre>
+        </div>
+      </div>
+      <div class="question out-of-scope" data-status="out">
+        <div class="q-badge out-badge">Fuori programma — Bitcoin / UTXO (fuori programma)</div>
+        <pre class="q-text">6. Bitcoin, transazioni, UTXO.
+   6.1. Descrivi la struttura di una transazione, cosa sono gli UTXO e da dove vengono i fee per i miners legati a
+        quella transazione. Un disegno può aiutare a descrivere la situazione.
+
+  6.2. Descrivi da dove vengono i fee per i miners legati ad una transazione
+
+  6.3. Quando una transazione spende dei bitcoin cosa fornisce per provare che chi ha creato la transazione è il
+       proprietario dei bitcoin? Spiega.</pre>
+      </div>
+    </section>
+    <section class="exam">
+      <h2 class="exam-header">Appello del 17.07.2021 <span class="file-tag">exams/sicurezza_2021-07-15.pdf</span></h2>
+
+      <div class="question in-scope" data-status="in">
+        <pre class="q-text"><mark class="hl">1. Principi. Discuti brevemente i principi di progettazione “isolamento” e “defence-in-depth”. Tra loro c’è una
+    sinergia o un antagonismo? Spiega.
+Isolamento
+
+defence-in-depth
+
+sinergia o antagonismo? Spiega.</mark></pre>
+      </div>
+      <div class="question in-scope" data-status="in">
+        <pre class="q-text"><mark class="hl">2. Piano di sicurezza. Elenca 6 sezioni tipiche di un piano di sicurezza e descrivi ciascuna in una riga,.
+1.
+
+2.
+
+3.
+
+4.
+
+5.
+
+6.</mark></pre>
+      </div>
+      <div class="question in-scope" data-status="in">
+        <pre class="q-text"><mark class="hl">3. Sicurezza del codice. Considera il seguente codice che legge da standard input una stringa che poi aggiunge
+   degli asterischi per farne un titolo. La stringa in input è rappresentata nel formato in cui i byte del contenuto
+   della stringa sono preceduti dalla sua lunghezza L (in bytes), espressa in binario con un intero di 2 bytes.
+      int main(int argc, char** argv) {
+             unsigned short len; /* intero di 2 bytes senza segno */
+             char buffer*;
+             char title[1000];
+
+               read(stdin, &amp;len, 2); /*legge l’intero direttamente in binario*/
+               buffer = malloc(len+1);
+               read(stdin, buffer, len);
+               buffer[len]=’\0’;   /*aggiunge il terminatore zero finale*/
+               sprintf(title, “*** %s ***“, buffer )
+                     /*mette in title il contenuto di buffer con gli asterischi attorno,
+                       sprintf() è come printf ma non stampa, scrive solo su title che
+                       deve essere preallocata */
+      }
+ 3.1. Elenca le vulnerabilità che pensi siano presenti in questo codice con una breve descrizione di ciascun
+      problema.
+
+ 3.2. Per ciascuna vulnerabilità trovata, suggerisci una contromisura.</mark></pre>
+      </div>
+      <div class="question out-of-scope" data-status="out">
+        <div class="q-badge out-badge">Fuori programma — Smart contracts / Ethereum (fuori programma)</div>
+        <pre class="q-text">4. Smart contracts in Ethereum
+   Considera il seguente smart contract scritto in solidity.
+               contract Test {
+                   uint256 number;
+                   function storeNum(uint256 num) public {
+                       if ( num &lt; 100 ) { number = num; }
+                   }
+               }
+   4.1. Che caratteristiche di sicurezza ha la sua esecuzione in confronto ad un software standard?
+
+  4.2. Considera la variabile di stato number. Dove è memorizzata? Cosa puoi dire della confidenzialità del suo
+       contenuto? Cosa puoi dire sull’integrità del suo contenuto?
+Dove è memorizzata?
+
+Confidenzialità?
+
+Integrità?</pre>
+      </div>
+      <div class="question in-scope" data-status="in">
+        <pre class="q-text"><mark class="hl">5. Perfect forward secrecy (PFS).
+ 5.1. Un protocollo dotato di PFS cosa garantisce che un normale protocollo non garantisce?
+
+5.2. Supponi che la magistratura autorizzi la polizia all’intercettazione di una comunicazione tra A e B. La
+      comunicazione usa un protocollo dotato di PFS. La magistratura fornisce alla polizia i segreti a lungo
+      termine di A e B (cioè le loro chiavi private di autenticazione). Come procede la polizia per
+      l’intercettazione?
+
+ 5.3. Mostra un protocollo di mutua autenticazione e scambio di chiave di sessione dotato di PFS.
+              A                                                        B</mark></pre>
+      </div>
+      <div class="question in-scope" data-status="in">
+        <pre class="q-text"><mark class="hl">6. Attacchi DDoS e contromisure.
+   6.1. Syn-flood: descrivi il traffico che viene inviato sulla rete dall’attaccante, descrivi gli effetti di tale traffico
+        sul sistema ricevente?
+descrizione del traffico
+
+effetti sul sistema ricevente
+
+6.2. Syn-proxy. In quale posizione useresti un syn-proxy? Che azione ha un syn-proxy sul traffico? Che
+       vantaggio porta il suo uso?
+dove useresti un syn-proxy?
+
+come agisce un syn-proxy sul traffico?
+
+Che vantaggio porta il suo uso?
+
+  6.3. Descrivi la contromisura nota come Syn-cookies.</mark></pre>
+      </div>
+    </section>
+    <section class="exam">
+      <h2 class="exam-header">Appello del 28.01.2021 <span class="file-tag">exams/sicurezza_2021-01-28.pdf</span></h2>
+
+      <div class="question in-scope" data-status="in">
+        <pre class="q-text"><mark class="hl">1. Sicurezza di rete. Considera la rete in figura comprendente Internet, intranet (con due pc, pc1 e pc2) e DMZ
+   (con due server s1 e s2). Il firewall è configurato come descritto qui sotto, nel linguaggio di iptables. La
+   intranet è dietro a NAT. NAT e routing sono configurati correttamente.
+                                       s1     DMZ            s2
+                                                                  :FORWARD DROP
+                                                                  -A FORWARD --state ESTABLISHED –j ACCEPT
+                         193.204.0.1           193.204.0.2
+                                                                  -A FORWARD -i eth1 -o eth0 --state NEW -j ACCEPT
+  intranet
+                                        eth2
+                                                  firewall        -A FORWARD -i eth1 -o eth2 -s 10.0.0.1 -d 193.204.0.1
+  pc1        10.0.0.1   SW
+                               eth1                               --state NEW -j ACCEPT
+  pc2        10.0.0.2
+                                        nat     eth0
+                                                                  -A FORWARD -i eth1 -o eth2 -s 10.0.0.2 -d 193.204.0.2
+                        NIDS                                      --state NEW -j ACCEPT
+
+                                       Internet                   -A FORWARD -i eth0 -o eth2 -d 193.204.0.2 --state NEW
+                                                                  -j ACCEPT
+
+   1.1. Mostra in forma di matrice di accesso la policy       a pc1         pc2     s1       s2     Internet
+        di sicurezza realizzata dalle configurazioni dei
+                                                          da
+        firewall. Indica con “Q” (Query) la possibilità
+                                                          pc1
+        di iniziare una comunicazione e con “R”
+        (Reply) la possibilità di rispondere ad una
+                                                          pc2
+        comunicazione iniziata dalla controparte.
+        Metti “-” se il firwall non è coinvolto in quella
+                                                          s1
+        parte di policy.
+   1.2. Si vuole inserire un NIDS prendendo il traffico
+        dallo switch SW. Pc1 e pc2 generano ciascuno s2
+        traffico di picco per 7MB/sec, anche
+        contemporaneamente. Si può optare per un Internet
+        NIDS Y con throughput di 20MB/sec o un
+        cluster di NIDS Z, ciascuno con throughput di 5 MB/sec. Le porte di SW usabili da pc e NIDS hanno una
+        velocità di 10MB/s. SW supporta link aggregation. Indica quali e quanti NIDS acquisti, il metodo di
+        connessione dei NIDS a SW, e ulteriori configurazione di SW necessarie.</mark></pre>
+      </div>
+      <div class="question in-scope" data-status="in">
+        <pre class="q-text"><mark class="hl">2. Numeri (pseudo)casuali per uso crittografico
+   2.1. Cita brevemente due esempi di uso di numeri pseudocasuali nell’ambito dei protocolli crittografici.
+Esempio 1
+
+Esempio 2
+
+2.2. Se si usano generatori di numeri casuali non pensati per la crittografia che problemi possono sorgere?
+
+   2.3. Disegna uno schema di un generatore di numeri pseudocasuali per uso crittografico.</mark></pre>
+      </div>
+      <div class="question in-scope" data-status="in">
+        <pre class="q-text"><mark class="hl">3. Sicurezza del codice: buffer overflow
+   3.1. Descrivi un attacco che sfrutti un buffer overflow sullo stack e mostra graficamente la disposizione dei
+        dati all’interno degli stack frame e cosa viene sovrascritto.
+STACK (cresce verso il basso)
+Indirizzi alti
+
+Indirizzi bassi
+
+   3.2. Descrivi la Return Oriented Programming (ROP) e bada a rispondere anche alle seguenti domande:
+        1) la CPU esegue codice nello stack, nello heap, o dove?
+        2) efficacia o non efficacia delle contromisure NX, ASLR, canaries.
+
+Efficacia contromisure:
+NX                                           ASLR                                  Canaries</mark></pre>
+      </div>
+      <div class="question in-scope" data-status="in">
+        <pre class="q-text"><mark class="hl">4. Analisi dei rischi
+   4.1. Nella pianificazione della sicurezza, l’analisi del rischio che cosa produce? Perché è importante? In che
+        rapporto è con la parte di progetto di contromisure?
+Output dell’analisi del rischio
+
+Importanza
+
+Rapporto con le contromisure
+
+  4.2. Che significa valutazione qualitativa e quantitativa del rischio? Vantaggi e svantaggi di ciascuna.
+Quantitativa: vantaggi e svantaggi
+
+Qualitativa: vantaggi e svantaggi</mark></pre>
+      </div>
+      <div class="question out-of-scope" data-status="out">
+        <div class="q-badge out-badge">Fuori programma — ADS / Blockchain (fuori programma)</div>
+        <pre class="q-text">5. Confronto tra Authenticated Data Structure (ADS) e Blockchain
+   5.1. Qual è il caso d’uso tipico di una ADS?
+
+  5.2. Qual è il caso d’uso tipico di una blockchain?
+
+5.3. Descrivi come le ADS si inseriscono nell’architettura di una blockchain (ad esempio in Bitcoin).</pre>
+      </div>
+      <div class="question in-scope" data-status="in">
+        <pre class="q-text"><mark class="hl">6. Access control in UNIX
+   6.1. Descrivi le informazioni di sicurezza associate ad un processo.
+
+   6.2. Descrivi le informazioni di sicurezza associate ad un inode e l’algoritmo di controllo di accesso.
+
+  6.3. Descrivi in cosa consiste lo strumento detto “set user ID” in ambito unix, quando è utile usarlo, e possibili
+       alternative.
+SUID
+
+utilità
+
+alternative</mark></pre>
+      </div>
+    </section>
+    <section class="exam">
+      <h2 class="exam-header">Appello del 22.09.2020 <span class="file-tag">exams/sicurezza_2020-09-22.pdf</span></h2>
+
+      <div class="question in-scope" data-status="in">
+        <pre class="q-text"><mark class="hl">1. Discuti brevemente i principi di progettazione “eterogeneità” e “usabilità”. Tra loro c’è una sinergia o un
+    antagonismo? Spiega.
+eterogeneità
+
+usabilità
+
+sinergia o antagonismo? Spiega.</mark></pre>
+      </div>
+      <div class="question in-scope" data-status="in">
+        <pre class="q-text"><mark class="hl">2. Chiavi simmetriche
+ 2.1. Qual è il motivo per cui è consigliabile cambiare una chiave simmetrica anche se non è stata divulgata?
+
+   2.2. In cosa consiste il problema della distribuzione delle chiavi simmetriche? Come si risolve, in genere?
+
+ 2.3. Se volessimo generare una nuova chiave simmetrica casualmente, che precauzioni dovremmo prendere
+      nella scelta del generatore di numeri pseudo-casuali e nel suo utilizzo?
+
+ 2.4. Che cosa significa key-rollover? fornisci un esempio di come si possa fare key rollover.
+key-rollover.
+
+esempio</mark></pre>
+      </div>
+      <div class="question out-of-scope" data-status="out">
+        <div class="q-badge out-badge">Fuori programma — ADS / Merkle Hash Tree (fuori programma)</div>
+        <pre class="q-text">3. Strutture dati autenticate.
+   3.1. Descrivi la struttura dati autenticata chiamata Merkle Hash Tree (MHT), aiutati con un disegno della
+        struttura. Contestualmente descrivi come è fatta la prova di integrità del risultato di una query su un
+        MHT rispetto ad un root-hash fidato e l’algoritmo di veririca.
+disegno MHT                                          prova di integrità e algoritmo di verifica
+
+  3.2. Supponi che un client voglia aggiornare una ADS tenuta da un server non fidato. Il client ha il root-
+       hash. Descrivi le operazioni lato client e le interazioni col server che portano all’aggiornamento
+       dell’ADS e del root-hash tenuto dal client.</pre>
+      </div>
+      <div class="question in-scope" data-status="in">
+        <pre class="q-text"><mark class="hl">4. Sicurezza del codice.
+Considera il seguente codice C eseguito con input non fidato in ambiente Unix.
+        int main(int argc, char** argv) {
+         char cmd[1000];
+         char* outfile = getenv(“OUTFILE“);/*ottiene il contenuto della variabile di ambiente $OUTFILE*/
+         strcpy(cmd, “report “);/* “report &lt;arg&gt;” è un comando fidato che genera output nel file &lt;arg&gt;*/
+         strcat(cmd, outfile);
+         system(cmd);
+      }
+   4.1. Elenca le vulnerabilità che pensi siano presenti in questo codice con una breve descrizione del problema.
+
+4.2. Suggerisci delle modifiche al codice per risolvere le vulnerabilità.</mark></pre>
+      </div>
+      <div class="question in-scope" data-status="in">
+        <pre class="q-text"><mark class="hl">5. Networking.
+   Considera la rete in figura. Non vi sono nat ed il routing è configurato correttamente.
+
+                                   10.11.1.0/24                               10.11.2.0/24
+                                                          firewall
+                             Milano1              eth1                 eth2           Milano2
+
+                                                                eth0
+
+                                10.22.1.0/24                                     10.22.2.0/24
+                                                   firewall     eth0
+                                Roma1                                               Roma2
+                                                   eth1               eth2
+
+  5.1. Considera la policy in tabella in cui Q rappresenta la possibilità di iniziare connessioni (query) e R la
+       possibilità di rispondere (Reply).
+
+                                       A Roma1                       Roma2     Milano1 Milano2
+                            Da
+                            Roma1                 -----                Q            R
+                            Roma2                   R                 -----                      Q
+                            Milano1                Q                              -----
+                            Milano 2                                   R                        -----
+
+       Scrivi le configurazioni dei due firewall per realizzare la policy in tabella usando preferibilmente la
+       sintassi di netfilter.
+Roma
+
+Milano</mark></pre>
+      </div>
+      <div class="question in-scope" data-status="in">
+        <pre class="q-text"><mark class="hl">6. Gli attacchi al login possono essere classificati in on-line (in cui il prompt di login è accessibile via rete) e
+   off-line (in cui il database utenti/password è disponibile in locale all’attaccante con gli hash delle password).
+   Compila la seguente tabella.
+                            On-line                                 Off-line
+   Che contromisure
+   suggerisci per i due
+   tipi di attacchi?
+
+   Quali sono secondo
+   te le criticità o
+   difficoltà principali
+   per l’attaccante?
+
+   Quali sono secondo
+   te le criticità o
+   difficoltà principali
+   per chi deve
+   mitigare il rischio
+   di un tale tipo di
+   attacchi?</mark></pre>
+      </div>
+    </section>
+    <section class="exam">
+      <h2 class="exam-header">Appello del 27.01.2020 <span class="file-tag">exams/sicurezza_2020-01-27.pdf</span></h2>
+
+      <div class="question in-scope" data-status="in">
+        <pre class="q-text"><mark class="hl">1. SQL injection.
+   1.1. Mostra un esempio di attacco SQL injection.
+
+     1.2. Supponi di voler capire se un servizio web è vulnerabile ad SQL injection (nella sua forma più
+          semplice), come fai a verificarlo?
+
+     1.3. Cose suggerisci di fare per evitare che un servizio web abbia una tale vulnerabilità?</mark></pre>
+      </div>
+      <div class="question mixed-scope" data-status="mixed">
+        <div class="sub-part sub-intro">
+          <pre
+            class="q-text"><mark class="hl">2. Auditing. Rispondi alle seguenti domande circa vari aspetti dell’auditing in ambito cybersecurity.</mark></pre>
+        </div>
+        <div class="sub-part in-scope" data-status="in">
+          <pre class="q-text"><mark class="hl">   2.1. Elenca tre azioni classificabili come auditing di sicurezza e descrivile brevemente.
+1.
+
+2.
+
+3.</mark></pre>
+        </div>
+        <div class="sub-part in-scope" data-status="in">
+          <pre
+            class="q-text"><mark class="hl">     2.2. Che cosa è un SIEM? Che tipo di supporto può fornire nell’ambito dell’auditing?</mark></pre>
+        </div>
+        <div class="sub-part out-of-scope" data-status="out">
+          <div class="q-badge out-badge">Fuori programma — ISO 27001 (fuori programma)</div>
+          <pre
+            class="q-text">2.3. Considera il framework ISO 27001. Qual è la sua relazione con il concetto di auditing?</pre>
+        </div>
+      </div>
+      <div class="question out-of-scope" data-status="out">
+        <div class="q-badge out-badge">Fuori programma — Blockchain / Bitcoin (fuori programma)</div>
+        <pre class="q-text">3. Blockchain e Bitcoin.
+   3.1. Spiega che significa “consenso” nel contesto generale delle blockchain.
+
+  3.2. Spiega brevemente il consenso con proof of work e che significa che un nodo “accetta” un blocco.
+
+  3.3. Supponi di avere un client leggero per Bitcoin che non memorizza tutte le transazioni ma solo gli header
+       dei blocchi. Il client leggero può richiedere una qualsiasi transazione ad un nodo che invece memorizza
+       tutto. Come può essere certificata l’integrità della risposta?</pre>
+      </div>
+      <div class="question in-scope" data-status="in">
+        <pre
+          class="q-text"><mark class="hl">4. Chiavi crittografiche. Rispondi brevemente a ciascuna domanda.
+   4.1. In cosa consiste il problema della distribuzione delle chiavi simmetriche? Come si risolve?
+
+  4.2. In cosa consiste il problema della identità associata alla chiave pubblica? Come si risolve?
+
+4.3. Le chiavi “si deteriorano con l’uso e col tempo”: spiega il perché e spiega il rimedio.
+
+  4.4. Definisci i concetti di chiave di sessione e di autenticazione. Che precauzioni si prendono nei due casi?
+
+  4.5. Che significa “chiave effimera” e a cosa serve?
+
+  4.6. Generazione di chiavi simmetriche: perché non si può usare un generatore di numeri casuali standard?</mark></pre>
+      </div>
+      <div class="question in-scope" data-status="in">
+        <pre class="q-text"><mark class="hl">5. Autenticazione con password
+   5.1. Quali sono le principali problematiche di sicurezza relative alle password?
+
+  5.2. Che contromisure e tecniche conosci per ovviare ai problemi delle password? Per ciascuna contromisura
+       o tecnica fornisci anche delle possibili criticità.</mark></pre>
+      </div>
+      <div class="question in-scope" data-status="in">
+        <pre class="q-text"><mark class="hl">6. Firewalling nei data center.
+   Considera la rete in figura in cui sono indicati: un data center con due classi di server A e B con i loro
+   indirizzi, i firewall per proteggere il datacenter e due ISP. I firewall mostrati non sono dotati di meccanismi
+   autonomi di propagazione del loro stato delle connessioni.
+                  data center                             firewall                            Internet
+
+       classe A
+                                                                                                         ISP1
+
+      33.3.0.0/16
+            switch
+
+                                                              …...
+            switch
+                                                                                                         ISP2
+      22.2.0.0/16
+
+       classe B
+
+  6.1. Completa la figura aggiungendo collegamenti, switch e bilanciatori di carico in modo da soddisfare i
+       seguenti requisiti.
+            I firewall devono essere usati in modo che il carico sia bilanciato tra di essi.
+            Non deve esistere alcun single-point-of-failure.
+       Scrivi in questo riquadro annotazioni che ritieni opportune circa le caratteristiche e le configurazioni
+       degli apparati della rete ed eventuali protocolli di routing attivi.
+
+  6.2. Scrivi la configurazione di ciascuno dei firewall (dovrebbero essere tutte uguali) in modo da realizzare la
+       seguente policy (dove tutto ciò che non è ammesso è negato).
+        Classe A: ammesse richieste sulla porta 80 (http) da Internet.
+        Classe B: ammesse richieste sulla porta 22 (ssh) da Internet e richieste arbitrarie verso Internet.
+       Usa preferibilmente la sintassi di iptables. Eventualmente aggiungi nel disegno dettagli come i nomi
+       delle interfacce, se servono per la comprensibilità della configurazione.</mark></pre>
+      </div>
+    </section>
+    <section class="exam">
+      <h2 class="exam-header">Appello del 20.09.2019 <span class="file-tag">exams/sicurezza_2019-09-20.pdf</span></h2>
+
+      <div class="question in-scope" data-status="in">
+        <pre class="q-text"><mark class="hl">1. Considera le vulnerabilità di tipo cross-site scripting (XSS). Descrivi il XSS non persistente. Descrivi
+   brevemente il XSS persistente. Descrivi brevemente come l’uso della tecnologia Ajax possa veicolare un
+   XSS persistente.
+XSS non persistente.
+
+XSS persistente.
+
+Ajax come veicolo di XSS.</mark></pre>
+      </div>
+      <div class="question in-scope" data-status="in">
+        <pre class="q-text"><mark class="hl">2. Attacchi DDoS e contromisure.
+   2.1. Syn-flood. Che tipo di traffico viene inviato sulla rete? Perché tale traffico è un problema per il
+        ricevente?
+descrizione del traffico
+
+effetti sul ricevente
+
+  2.2. Syn-proxy. Come agiscono? che vantaggio abbiamo ad adottarli?
+come agiscono
+
+vantaggi
+
+   2.3. Descrivi la contromisura nota come Syn-cookies.</mark></pre>
+      </div>
+      <div class="question in-scope" data-status="in">
+        <pre class="q-text"><mark class="hl">3. Piano di sicurezza. Elenca, e descrivi in una riga, 5 sezioni tipiche di un piano di sicurezza.
+1.
+
+2.
+
+3.
+
+4.
+
+5.</mark></pre>
+      </div>
+      <div class="question in-scope" data-status="in">
+        <pre class="q-text"><mark class="hl">4. Birthday attack. Descrivi il birthday attack per gli hash crittografici. In particolare, descrivi obiettivo
+   dell’attacco, principio statistico su cui è basato e impatto sulle tecniche di firma digitale.
+Obiettivo.
+
+Principio statistico su cui si basa.
+
+Impatto sulla firma digitale.</mark></pre>
+      </div>
+      <div class="question in-scope" data-status="in">
+        <pre class="q-text"><mark class="hl">5. Gli attacchi al login possono essere classificati in on-line (in cui il prompt di login è accessibile via rete) e
+   off-line (in cui il database utenti/password è disponibile in locale all’attaccante con gli hash delle password).
+   Compila la seguente tabella.
+                            On-line                                 Off-line
+   Che contromisure
+   suggerisci per i due
+   tipi di attacchi?
+
+   Quali sono secondo
+   te le criticità o
+   difficoltà principali
+   per l’attaccante?
+
+   Quali sono secondo
+   te le criticità o
+   difficoltà principali
+   per chi deve
+   mitigare il rischio
+   di un tale tipo di
+   attacchi?</mark></pre>
+      </div>
+      <div class="question out-of-scope" data-status="out">
+        <div class="q-badge out-badge">Fuori programma — Blockchain / Bitcoin (fuori programma)</div>
+        <pre class="q-text">6. Considera la tecnologia blockchain che è alla base di bitcoin. Rispondi alle seguenti domande sull’algoritmo
+    di consenso noto come “proof of work”.
+   6.1. Cosa deve riuscire a fare un nodo per aggiungere un blocco alla blockchain
+
+  6.2. Da che cosa si capisce che un certo nodo della rete è d’accordo circa un certo stato della blockchain?
+
+  6.3. Se un attaccante ha più del 50% della potenza di calcolo della rete, che attacco (o attacchi) può
+       instaurare?</pre>
+      </div>
+    </section>
+    <section class="exam">
+      <h2 class="exam-header">Appello del 17.07.2019 <span class="file-tag">exams/sicurezza_2019-07-17.pdf</span></h2>
+
+      <div class="question in-scope" data-status="in">
+        <pre class="q-text"><mark class="hl">1. SQL injection.
+   1.1. Spiega brevemente in cosa consiste una vulnerabilità di tipo SQL injection e fai un esempio mostrando
+        anche una architettura di un sistema che può essere vulnerabile a SQL injection.
+spiegazione SQL injection
+
+esempio con architettura
+
+  1.2. Supponi di voler fare un vulnerability assessment su una form di un sito web. Come procedi per
+       verificare l’esistenza di vulnerabilità SQL injection?
+
+  1.3. Cosa bisogna inserire nel codice per evitare che un sito sia vulnerabile a SQL injection?</mark></pre>
+      </div>
+      <div class="question in-scope" data-status="in">
+        <pre class="q-text"><mark class="hl">2. Controllo di accesso in UNIX.
+ 2.1. EUID vs. UID.
+
+2.2. Cosa distingue i processi privilegiati in UNIX? ad esempio quelli di root (ma non solo).
+
+ 2.3. Set-user-id bit, cosa è e quando si usa?
+
+ 2.4. Elenca tre cose che un processo privilegiato può fare che un normale processo non può fare.</mark></pre>
+      </div>
+      <div class="question in-scope" data-status="in">
+        <pre class="q-text"><mark class="hl">3. Discuti brevemente i principi di progettazione “isolamento” e “semplicità”. Tra loro c’è una sinergia o un
+    antagonismo? Spiega.
+isolamento
+
+semplicità
+
+sinergia o antagonismo? Spiega.</mark></pre>
+      </div>
+      <div class="question in-scope" data-status="in">
+        <pre class="q-text"><mark class="hl">4. Considera la rete in figura. Non vi sono nat ed il routing è configurato correttamente. La policy di sicurezza,
+   secondo cui il traffico tra le sedi è filtrato, è espressa dalla matrice di accesso mostrata. Fornisci una
+   configurazione per i firewall di Roma e Milano per realizzare la policy preferibilmente usando la sintassi di
+   netfilter.
+                                               14.2.0.0/16
+                           firewall     eth1
+                   eth2                                           Milano
+     Internet
+                                 eth0
+                                                                                  A   Roma1    Roma2    Milano   Internet
+                                                              …
+
+                                                                           Da
+                                                                           Roma1       -----     Q                  Q
+                    firewall     eth0
+                                               14.1.0.0/16
+                                                                           Roma2         R      -----     Q
+                                      eth1
+                                                                  Roma1    Milano                 R      -----
+                                        eth2                               Internet     R                         -----
+                                                14.3.0.0/16
+                                                             Roma2
+
+Roma
+
+Milano</mark></pre>
+      </div>
+      <div class="question in-scope" data-status="in">
+        <pre class="q-text"><mark class="hl">5. Perfect forward secrecy (PFS).
+ 5.1. Cosa garantisce un protocollo dotato di PFS che un normale protocollo non garantisce?
+
+5.2. Supponi che la polizia debba intercettare una comunicazione tra A e B effettuata con un protocollo dotato
+      di PFS e che la magistratura abbia fornito alla polizia i segreti a lungo termine (cioè le chiavi private) di A
+      e B. Come procede?
+
+ 5.3. Mostra un protocollo di mutua autenticazione e scambio di chiave di sessione dotato di PFS.
+              A                                                      B</mark></pre>
+      </div>
+      <div class="question out-of-scope" data-status="out">
+        <div class="q-badge out-badge">Fuori programma — Smart contracts Bitcoin/Ethereum (fuori programma)</div>
+        <pre class="q-text">6. Smart contracts.
+ 6.1. Nel contesto di Bitcoin, descrivi i concetti di locking e unlocking script, le loro possibilità e i loro limiti.
+
+6.2. Nel contesto di Ethereum, descrivi il concetto di account, i tipi account, il loro ruolo in rapporto agli smart
+      contract.
+
+ 6.3. Descrivi il ciclo di vita di uno smart contract in Ethereum.</pre>
+      </div>
+    </section>
+    <section class="exam">
+      <h2 class="exam-header">Appello del 29.01.2019 <span class="file-tag">exams/sicurezza_2019-01-29.pdf</span></h2>
+
+      <div class="question in-scope" data-status="in">
+        <pre class="q-text"><mark class="hl">1. Sicurezza del codice.
+Considera il seguente codice C che devi considerare essere eseguito con input non fidato in ambiente Unix.
+       int main(int argc, char** argv) {
+          char cmd[1000];
+          strcpy(cmd, “cp sorgente/“);
+          strcat(cmd, argv[1]);
+          strcat(cmd, “ destinazione/“);
+          strcat(cmd, argv[1]);
+          system(cmd);
+     }
+
+   1.1. Elenca le vulnerabilità che pensi siano presenti in questo codice con una breve descrizione del problema.
+
+   1.2. Suggerisci delle modifiche al codice per risolvere le vulnerabilità.</mark></pre>
+      </div>
+      <div class="question in-scope" data-status="in">
+        <pre class="q-text"><mark class="hl">2. AAA.
+   2.1. Per ciascuna A: scrivi il nome per esteso, descrivi brevemente il significato e descrivi una realizzazione
+        tecnologica o un aspetto tecnologico rilevante.
+- A…..
+Descrizione:
+
+Aspetto tecnologico:
+
+- A……
+Descrizione:
+
+Aspetto tecnologico:
+
+- A….
+Descrizione:
+
+Aspetto tecnologico:
+
+2.2. Mostra un diagramma di flusso che esprima come i vari elementi del modello AAA entrano in gioco nel
+       tempo.</mark></pre>
+      </div>
+      <div class="question in-scope" data-status="in">
+        <pre class="q-text"><mark class="hl">3. Networking.
+   Considera la rete in figura con le configurazioni dei firewall date sotto. Non vi sono nat ed il routing è
+   configurato correttamente.
+                                      10.11.1.0/24                               10.11.2.0/24
+                                                             firewall
+                                Milano1              eth1                 eth2           Milano2
+
+                                                                   eth0
+
+                                  10.22.1.0/24                                      10.22.2.0/24
+                                                      firewall     eth0
+                                  Roma1                                                  Roma2
+                                   eth1   eth2
+Roma
+:FORWARD DROP
+-A FORWARD –i eth1 –o eth2 –m state --state NEW –j ACCEPT
+-A FORWARD –o eth0 –m state --state NEW –j ACCEPT
+-A FORWARD –m state --state ESTABLISHED –j ACCEPT
+Milano
+:FORWARD DROP
+-A FORWARD –i eth0 –s 10.22.2.0/24 –m state --state NEW –j ACCEPT
+-A FORWARD –m state --state ESTABLISHED –j ACCEPT
+
+  3.1. Esprimi la policy realizzata dal sistema dei due firewall, con le configurazioni mostrate, compilando la
+       matrice di accesso corrispondente (supponi un comportamento non malevolo degli utenti). Inserisci Q se
+       passa il primo pacchetto (Query), R se passano solo i pacchetti successivi al primo (Response).
+                           A               Roma1                 Roma2           Milano1 Milano2
+                           Da
+                           Roma1           -----
+                           Roma2                                 -----
+                           Milano1                                               -----
+                           Milano 2                                                                -----
+   3.2. Supponi che nella rete vi siano utenti malevoli. Date le configurazione di sopra, vedi un modo per
+        aggirare almeno una parte della policy? Descrivi la vulnerabilità e fornisci una soluzione.
+vulnerabilità
+
+soluzione</mark></pre>
+      </div>
+      <div class="question in-scope" data-status="in">
+        <pre class="q-text"><mark class="hl">4. Hash crittografici.
+   4.1. Descrivi cosa è un hash crittografico e le sue proprietà tipiche.
+breve descrizione
+
+lista delle proprietà con una breve descrizione
+
+   4.2. Descrivi la tecnica nota come rainbow tables.</mark></pre>
+      </div>
+      <div class="question out-of-scope" data-status="out">
+        <div class="q-badge out-badge">Fuori programma — ADS / Merkle Hash Tree (fuori programma)</div>
+        <pre class="q-text">5. Strutture dati autenticate.
+   5.1. Descrivi la struttura di un Merkle Hash Tree.
+
+5.2. La struttura Markle Hash Tree è progettata per contenere dati il cui ordine è dato dal dato stesso, essendo
+       una variante di un albero di ricerca. Supponi di voler autenticare il contenuto dei settori di una partizione
+       di un disco mantenendo l’ordine che questi hanno sul disco. Suggerisci una modo di usare i MHT per
+       questo scopo.</pre>
+      </div>
+      <div class="question mixed-scope" data-status="mixed">
+        <div class="sub-part sub-intro">
+          <pre class="q-text"><mark class="hl">6. Metodologie.</mark></pre>
+        </div>
+        <div class="sub-part in-scope" data-status="in">
+          <pre class="q-text"><mark class="hl">   6.1. Descrivi brevemente i modi in cui si può trattare un rischio illustrando come ciascuno di essi si “muove”
+        (o “non si muove”) in uno schema sul piano impatto-probabilità.
+descrizione                                                                            schema
+
+                                                           probabilità
+
+                                                                                                  impatto</mark></pre>
+        </div>
+        <div class="sub-part out-of-scope" data-status="out">
+          <div class="q-badge out-badge">Fuori programma — SGSI / ISO 27001 (fuori programma)</div>
+          <pre class="q-text">  6.2. Descrivi cosa è un Sistema di Gestione della Sicurezza delle Informazioni (SGSI) e di cosa tratta lo
+       standard ISO 27001.
+Definizione SGSI
+
+ISO27001</pre>
+        </div>
+      </div>
+    </section>
+    <section class="exam">
+      <h2 class="exam-header">Appello del 20.09.2018 <span class="file-tag">exams/sicurezza_2018-09-20.pdf</span></h2>
+
+      <div class="question in-scope" data-status="in">
+        <pre class="q-text"><mark class="hl">1. Spiega brevemente in cosa consiste una vulnerabilità di tipo SQL injection e fai un esempio mostrando
+    anche una architettura di un sistema che può essere vulnerabile a SQL injection.
+spiegazione SQL injection
+
+esempio con architettura</mark></pre>
+      </div>
+      <div class="question in-scope" data-status="in">
+        <pre class="q-text"><mark class="hl">2. Discuti brevemente i principi di progettazione “minimalità dei diritti” e “usabilità”. Tra loro c’è una sinergia
+   o un antagonismo? Spiega.
+minimalità dei diritti
+
+usabilità
+
+sinergia o antagonismo? Spiega.</mark></pre>
+      </div>
+      <div class="question in-scope" data-status="in">
+        <pre class="q-text"><mark class="hl">3. Chiavi simmetriche
+ 3.1. Quali sono i motivi per cui è consigliabile cambiare una chiave simmetrica anche se non è stata rivelata ad
+      alcuno.
+
+ 3.2. Se volessimo generare una nuova chiave simmetrica casualmente, che precauzioni dovremmo prendere
+      nella scelta del generatore di numeri pseudo-casuali e nel suo utilizzo?
+
+ 3.3. Che cosa significa key-rollover? fornisci un esempio di come si possa fare key rollover.
+key-rollover.
+
+esempio</mark></pre>
+      </div>
+      <div class="question in-scope" data-status="in">
+        <pre class="q-text"><mark class="hl">4. Attacchi DDoS e contromisure.
+   4.1. Syn-flood. Che tipo di traffico viene inviato sulla rete? Perché tale traffico è un problema per il
+        ricevente?
+descrizione del traffico
+
+effetti sul ricevente
+
+4.2. Syn-proxy. Come agiscono? che vantaggio abbiamo ad adottarli?
+come agiscono
+
+vantaggi
+
+  4.3. Descrivi la contromisura nota come Syn-cookies.</mark></pre>
+      </div>
+      <div class="question out-of-scope" data-status="out">
+        <div class="q-badge out-badge">Fuori programma — Bitcoin / UTXO (fuori programma)</div>
+        <pre class="q-text">5. Bitcoin, transazioni, UTXO.
+   5.1. Descrivi la struttura di una transazione, cosa sono gli UTXO e da dove vengono i fee per i miners legati
+        a quella transazione.
+struttura e UTXO
+
+fee
+
+  5.2. Quando una transazione spende dei bitcoin cosa fornisce per provare che chi ha creato la transazione è il
+       proprietario dei bitcoin? Spiega.</pre>
+      </div>
+      <div class="question in-scope" data-status="in">
+        <pre class="q-text"><mark class="hl">6. Gli attacchi al login possono essere classificati in on-line (in cui il prompt di login è accessibile via rete) e
+   off-line (in cui il database utenti/password è disponibile in locale all’attaccante con gli hash delle password).
+   Compila la seguente tabella.
+                            On-line                                 Off-line
+   Che contromisure
+   suggerisci per i due
+   tipi di attacchi?
+
+   Quali sono secondo
+   te le criticità o
+   difficoltà principali
+   per l’attaccante?
+
+   Quali sono secondo
+   te le criticità o
+   difficoltà principali
+   per chi deve
+   mitigare il rischio
+   di un tale tipo di
+   attacchi?</mark></pre>
+      </div>
+    </section>
+    <section class="exam">
+      <h2 class="exam-header">Appello del 23.07.2018 <span class="file-tag">exams/sicurezza_2018-07-23.pdf</span></h2>
+
+      <div class="question in-scope" data-status="in">
+        <pre class="q-text"><mark class="hl">1. Spiega brevemente in cosa consiste una vulnerabilità di tipo buffer overflow sullo stack. Spiega inoltre due
+    tra le varie difficoltà che si incontrano nello sfruttamento di tale tipo di vulnerabilità. Eventualmente aiutati
+    con degli schemi se ritieni opportuno.
+spiegazione vulnerabilità
+
+spiegazione difficoltà 1
+
+spiegazione difficoltà 2</mark></pre>
+      </div>
+      <div class="question in-scope" data-status="in">
+        <pre class="q-text"><mark class="hl">2. Discuti brevemente i principi di progettazione “defence in depth” e “semplicità”. Tra loro c’è una sinergia o
+    un antagonismo? Spiega.
+defence in depth
+
+semplicità
+
+sinergia o antagonismo? Spiega.</mark></pre>
+      </div>
+      <div class="question in-scope" data-status="in">
+        <pre class="q-text"><mark class="hl">3. Certificati
+ 3.1. Che cosa è un certificato, quali sono i suoi campi più importanti, e come viene usato nell’ambito della
+      firma elettronica.
+desrizione
+
+campi
+
+uso nella firma elettronica
+
+ 3.2. Descrivi il concetto di certification authority e i suoi compiti.
+
+ 3.3. Descrivi i concetti di validità e revoca di un certificato.</mark></pre>
+      </div>
+      <div class="question in-scope" data-status="in">
+        <pre class="q-text"><mark class="hl">4. Access control nei sistemi operativi.
+ 4.1. Che cosa significa access control.
+
+4.2. Cosa è e che caratteristiche ha un reference monitor (o security kernel)? Perché è utile averlo?
+Cosa è.
+
+Caratteristiche
+
+Perché è utile averlo
+
+ 4.3. Descrivi struttura e semantica dei permessi dei file in unix e il loro ruolo nell’access control.</mark></pre>
+      </div>
+      <div class="question in-scope" data-status="in">
+        <pre class="q-text"><mark class="hl">5. Firewall statefull.
+   5.1. Descrivi le caratteristiche di un firewall statefull.
+
+   5.2. Che problemi nascono quando si intende replicare un firewall statefull per suddividere il carico e
+        aumentare la disponibilità? Eventualmente aiutati con uno schema.
+
+5.3. Una configurazione full high-availability di un cluster di firewall con suddivisione di carico in cui non ci
+       sia un single point of failure, neanche per gli elementi di rete accessori (switch, router, etc.).</mark></pre>
+      </div>
+      <div class="question out-of-scope" data-status="out">
+        <div class="q-badge out-badge">Fuori programma — Merkle Hash Trees (fuori programma)</div>
+        <pre class="q-text">6. Merkle Hash Trees (MHT).
+   6.1. Descrivi la struttura di un MHT.
+
+  6.2. Descrivi come è fatta la prova di esistenza di un elemento in un MHT.
+
+  6.3. Descrivi una applicazione dei MHT definendo chiaramente: le varie entità in gioco, chi si fida di chi e gli
+       obiettivi in termini di sicurezza.</pre>
+      </div>
+    </section>
+    <section class="exam">
+      <h2 class="exam-header">Appello del 09.02.2018 <span class="file-tag">exams/sicurezza_2018-02-09.pdf</span></h2>
+
+      <div class="question in-scope" data-status="in">
+        <pre class="q-text"><mark class="hl">1. Spiega brevemente in cosa consiste l’attacco cross-site scripting persistente e fai un esempio.
+spiega
+
+esempio</mark></pre>
+      </div>
+      <div class="question in-scope" data-status="in">
+        <pre class="q-text"><mark class="hl">2. Discuti brevemente i principi di progettazione “isolamento” e “mediazione completa”. Tra loro c’è una
+    sinergia o un antagonismo? Spiega.
+isolamento
+
+mediazione completa
+
+sinergia o antagonismo? Spiega.</mark></pre>
+      </div>
+      <div class="question in-scope" data-status="in">
+        <pre class="q-text"><mark class="hl">3. Perfect forward secrecy (PFS).
+ 3.1. Cosa garantisce un protocollo dotato di PFS che un normale protocollo non garantisce?
+
+3.2. Mostra un protocollo di mutua autenticazione e scambio di chiave di sessione dotato di PFS.
+             A                                                    B</mark></pre>
+      </div>
+      <div class="question in-scope" data-status="in">
+        <pre class="q-text"><mark class="hl">4. Network Intrusion Detection Systems (NIDS).
+ 4.1. Elenca i componenti principali di un NIDS descrivendo brevemente ciascuno di essi.
+
+ 4.2. Descrivi brevemente le problematiche di scalabilità di un NIDS e le tipologie di traffico più critiche.
+
+ 4.3. Falsi positivi e falsi negativi: descrivi brevemente cosa sono e che problemi comportano.</mark></pre>
+      </div>
+      <div class="question out-of-scope" data-status="out">
+        <div class="q-badge out-badge">Fuori programma — Blockchain / Bitcoin (fuori programma)</div>
+        <pre class="q-text">5. Considera la tecnologia blockchain che è alla base di bitcoin. Rispondi alle seguenti domande sull’algoritmo
+    di consenso noto come “proof of work”.
+   5.1. Cosa deve riuscire a fare un nodo per aggiungere un blocco alla blockchain
+
+5.2. Da che cosa si capisce che un certo nodo della rete è d’accordo circa un certo stato della blockchain?
+
+  5.3. Se un attaccante ha più del 50% della potenza di calcolo della rete, che attacco (o attacchi) può
+       instaurare?</pre>
+      </div>
+      <div class="question in-scope" data-status="in">
+        <pre class="q-text"><mark class="hl">6. Considera la rete in figura. Non vi sono nat ed il routing è configurato correttamente. La policy di sicurezza,
+   secondo cui il traffico tra le sedi è filtrato, è espressa dalla matrice di accesso mostrata. Fornisci una
+   configurazione per i firewall di Roma e Milano per realizzare la policy preferibilmente usando la sintassi di
+   netfilter.
+                                               14.2.0.0/16
+                           firewall     eth1
+                   eth2                                           Milano
+     Internet
+                                 eth0
+                                                                                  A   Roma1    Roma2    Milano   Internet
+                                                              …
+
+                                                                           Da
+                                                                           Roma1       -----              Q
+                    firewall     eth0
+                                               14.1.0.0/16
+                                                                           Roma2                -----               Q
+                                      eth1
+                                                                  Roma1    Milano       R                -----
+                                        eth2                               Internet              R                -----
+                                                14.3.0.0/16
+                                                             Roma2
+
+Roma
+
+Milano</mark></pre>
+      </div>
+    </section>
+    <section class="exam">
+      <h2 class="exam-header">Appello del 23.06.2017 <span class="file-tag">exams/sicurezza_2017-06-23_6cfu.pdf</span>
+      </h2>
+
+      <div class="question in-scope" data-status="in">
+        <pre class="q-text"><mark class="hl">1. PKI e crittografia.
+   1.1. Descrivi il concetto di certificato in una PKI e i principali campi dei certificati X509.
+
+     1.2. Elenca brevemente almeno tre aspetti deboli dell’uso delle PKI nel web.
+1.
+
+2.
+
+3.
+
+     1.3. Descrivi il concetto di firma elettronica e spiega l’attacco alla firma elettronica che sfrutta il paradosso
+     del compleanno.</mark></pre>
+      </div>
+      <div class="question in-scope" data-status="in">
+        <pre class="q-text"><mark class="hl">2. Principi di progettazione. Discuti brevemente la sinergia o l’antagonismo tra le seguenti coppie di principi
+    di progettazione visti a lezione.
+   2.1. Eterogeneità vs. semplicità di progetto
+
+     2.2. Usabilità vs. default sicuri
+
+2.3. Isolamento vs. mediazioni completa</mark></pre>
+      </div>
+      <div class="question in-scope" data-status="in">
+        <pre class="q-text"><mark class="hl">3. Autenticazione con password.
+   3.1. Che significa avere una password “easy-to-guess” (o in altri termini debole)? Fornisci degli esempi di
+   metodi per creare password che pur apparendo non banali risultano comunque “easy-to-guess”.
+
+  3.2. Supponi che un account accessibile da Internet abbia una password debole, descrivi l’attacco on-line e le
+  contromisure a livello di configurazione di sistema per ridurre la probabilità di riuscita dell’attacco anche in
+  caso di password debole.
+
+  3.3. Considera ora l’attacco off-line ad un database di utenti in cui è memorizzato l’hash crittografico di
+  ciascuna password (es. SHA256) senza altra accortezza. Che tecnica può usare un hacker per avere una alta
+  probabilità di invertire l’hash per password anche non-deboli? Descrivila brevemente.</mark></pre>
+      </div>
+      <div class="question in-scope" data-status="in">
+        <pre class="q-text"><mark class="hl">4. Vulnerabilità di TCP. Descrivi brevemente i seguenti attacchi a TCP spiegando le rispettive vulnerabilità
+   4.1. Attacco alla confidenzialità della sessione.
+Vulnerabilità
+
+Attacco
+
+4.2. DoS tramite TCP Reset
+Vulnerabilità
+
+Attacco
+
+  Session hijacking (cioè furto di sessione già aperta).
+Vulnerabilità
+
+Attacco
+
+  4.3. Man-in-the-middle attivo (cioè modifica dei dati nel flusso).
+Vulnerabilità
+
+Attacco</mark></pre>
+      </div>
+      <div class="question out-of-scope" data-status="out">
+        <div class="q-badge out-badge">Fuori programma — Sicurezza Windows (fuori programma)</div>
+        <pre class="q-text">5. Sicurezza in ambiente Windows. Considera la funzionalità di controllo di accesso nei sistemi Windows.
+   5.1. Qual è il suo input? (cita le strutture dati coinvolte)
+
+   5.2. Qual è il suo output?
+
+   5.3. Descrivi l’algoritmo di discretionary access control disponibile nei sistemi Windows.</pre>
+      </div>
+      <div class="question in-scope" data-status="in">
+        <pre class="q-text"><mark class="hl">6. Sicurezza del codice. Considera un server S su cui sono installati una web application scritta in PHP.
+    Rispondi alle seguenti domande.
+   6.1. La web application è accessibile da Internet via HTTP, gli accessi arrivano attraverso un firewall che
+   non fa deep packet inspection, l’interprete PHP del web server è configurato per non applicare nessuna
+   elaborazione sui parametri forniti dall’utente. La form di login contiene il seguente codice html/php:
+    &lt;title&gt; Autenticazione per &lt;?php echo $_GET["t"] ?&gt; &lt;/title&gt;
+    dove t è un parametro che è passato nell’URL come nel seguente esempio
+    http://esempio.it/index.php?t=Servizi%20di%20base
+Noti una o più vulnerabilità? Spiega.
+
+Se vulnerabile, pensi che ciò rappresenti una problema di sicurezza? Discuti brevemente.
+
+  6.2. Una volta loggati gli utenti possono eseguire una ricerca in un database. Il db è realizzato con mysql e
+  accessibile in php tramite l’oggetto mysqli il cui utilizzo dovrebbe essere chiaro dal codice stesso. Ricorda
+  che in php l’operatore che concatena le stringhe è il punto. Il codice che processa la ricerca è il seguente
+   &lt;h3&gt; Risultati &lt;/h3&gt;
+   &lt;table&gt; &lt;?php
+   $query = "SELECT descr FROM art WHERE descr LIKE '%". $_GET["q"] ."%' ";
+   $result = $mysqli-&gt;multi_query($query);
+   while ($row = $result-&gt;fetch_array()) {
+        echo "&lt;tr&gt;&lt;td&gt;". $row["descr"] ."&lt;/td&gt;&lt;/tr&gt;";
+   }
+   ?&gt; &lt;/table&gt;
+Noti una o più vulnerabilità? Spiega.
+
+Se vulnerabile, pensi che ciò rappresenti una problema di sicurezza? Discuti brevemente.</mark></pre>
+      </div>
+    </section>
+    <section class="exam">
+      <h2 class="exam-header">Appello del 15.02.2017 <span class="file-tag">exams/sicurezza_2017-02-15_6cfu.pdf</span>
+      </h2>
+
+      <div class="question in-scope" data-status="in">
+        <pre class="q-text"><mark class="hl">1. Sicurezza del codice. Commenta la sicurezza nei seguenti stralci di codice C relativi alla lettura di una
+   stringa da standard input in cui la lunghezza della stringa è codificata in binario con due bytes all’inizio della
+   stessa.
+ 1.1. int main(int argc, char** argv) {
+             unsigned short len; /* intero di 2 bytes senza segno */
+             char buffer*;
+             read(stdin, &amp;len, 2); /*legge l’intero direttamente in binario*/
+             buffer = malloc(len+1);
+             read(stdin, buffer, len);
+             buffer[len]=’\0’;   /*termina con zero*/
+             . . .
+      }
+
+ 1.2. int main(int argc, char** argv) {
+             unsigned short len; /* intero di 2 bytes senza segno */
+             char buffer*;
+             read(stdin, &amp;len, 2); /*legge l’intero direttamente in binario*/
+             if ( len &gt;= 65535 ) {
+                   . . . /* gestione errore */
+             }
+             buffer = malloc(len+1);
+             read(stdin, buffer, len);
+             buffer[len]=’\0’;   /*termina con zero*/
+             . . .
+      }
+
+ 1.3. int main(int argc, char** argv) {
+             short len; /* intero di 2 bytes con segno */
+             char buffer[1000];
+             read(stdin, &amp;len, 2); /*legge l’intero direttamente in binario*/
+             if ( len &gt;= 1000 ) {
+                   . . . /* gestione errore */
+             }
+             read(stdin, buffer, len);
+             buffer[len]=’\0’;    /*termina con zero*/
+             . . .
+      }</mark></pre>
+      </div>
+      <div class="question in-scope" data-status="in">
+        <pre class="q-text"><mark class="hl">2. Sicurezza delle reti. I firewall delle sedi di Torino, Milano e Roma sono collegate tra loro tramite uno
+   switch come in figura e le loro configurazioni riportate a destra con la notazione usata da iptables.
+                                                            Torino
+  Torino                                                        :FORWARD DROP
+                                      Milano
+    firewall                          firewall                  -A FORWARD --state RELATED,ESTABLISHED -j ACCEPT
+                                                                -A FORWARD –i eth0 --state NEW -j ACCEPT
+                  eth1                                      Milano
+        eth0                     eth1          eth0
+                                                                :FORWARD DROP
+  10.1.1.0/24                                    10.2.2.0/24    -A FORWARD --state RELATED,ESTABLISHED -j ACCEPT
+                                                                -A FORWARD -i eth1 –s 10.3.3.0/24 --state NEW -j ACCEPT
+                Bologna                                         -A FORWARD -i eth0 --state NEW -j ACCEPT
+                      switch
+                                                            Roma
+                                                                :FORWARD DROP
+                                eth1
+                       eth2                                     -A FORWARD --state RELATED,ESTABLISHED -j ACCEPT
+        DMZ
+                                          Roma                  -A FORWARD –i eth0 –o eth2 --state NEW -j DROP
+                                           firewall
+
+      10.4.4.0/24
+                                eth0                            -A FORWARD –o eth2 --state NEW -j ACCEPT
+                    10.3.3.0/24                                 -A FORWARD –i eth1 –s 10.2.2.0/24 --state NEW -j ACCEPT
+                                                                -A FORWARD –i eth0 --state NEW -j ACCEPT
+
+ 2.1. Mostra in forma di matrice di accesso la policy di sicurezza realizzata dalle configurazioni dei firewall.
+      Indica con Q (Query) la possibilità di iniziare una comunicazione e con R (Reply) che è solo possibile
+      rispondere ad una comunicazione iniziata dalla controparte.
+                       a        Pc                  Pc               Pc                DMZ
+             da               Torino              Milano            Roma
+             Pc Torino
+
+             Pc Milano
+
+             Pc Roma
+
+             DMZ
+
+ 2.2. Descrivi i problemi di spoofing che trovi nelle configurazioni date, specificando da quali sorgenti possono
+      venire gli attacchi e verso quali destinazioni possono essere eseguiti con successo.
+
+ 2.3. Dai una soluzione che prevenga i problemi di spoofing trovati al punto precedente cercando di
+      minimizzare il numero di modifiche alla configurazione. Scrivi esplicitamente le configurazioni da
+      aggiungere ai router di Roma Milano e Torino.</mark></pre>
+      </div>
+      <div class="question out-of-scope" data-status="out">
+        <div class="q-badge out-badge">Fuori programma — Modello Biba / Merkle Hash Tree (fuori programma)</div>
+        <pre class="q-text">3. Integrità. Rispondi alle seguenti domande.
+   3.1. Descrivi i principi su cui si basa il modello Biba.
+
+   3.2. Descrivi la strutura di un Merkle Hash Tree e la struttura della prova di autenticità del risultato di una
+        query.
+Struttura MHT
+
+Prova di autenticità di una query.</pre>
+      </div>
+      <div class="question out-of-scope" data-status="out">
+        <div class="q-badge out-badge">Fuori programma — Privacy / Legge 196/2003 (fuori programma)</div>
+        <pre class="q-text">4. Privacy.
+   4.1. Analogie e differenze tra i concetti di confidenzialità e privacy.
+
+     4.2. Elenca 5 prescrizioni della legge 196/2003.
+1.
+
+2.
+
+3.
+
+4.
+
+5.</pre>
+      </div>
+      <div class="question in-scope" data-status="in">
+        <pre class="q-text"><mark class="hl">5. Protocolli crittografici.
+  5.1. Descrivi il concetto di perfect forward secrecy.
+
+ 5.2. Come fa una autorità in possesso dei segreti a lungo termine di A e B a intercettare il contenuto di una
+      comunicazione tra loro? Mostra uno schema.
+
+ 5.3. Supponi che A e B abbiano come segreto a lungo termine una chiave simmetrica K. Mostra un protocollo
+      di mutua autenticazione e scambio di chiave di sessione che sia dotato di perfect forward secrecy.
+             A (client)                                     B (server)
+          K                                                               K</mark></pre>
+      </div>
+      <div class="question in-scope" data-status="in">
+        <pre class="q-text"><mark class="hl">6. Sicurezza di sistema in Unix. “sudo”.
+  6.1. Dipendentemente dalla configurazione sudo chiede una passowrd. Di quale utente?
+
+ 6.2. Perché è preferibile usare il comando sudo rispetto ad usare direttamente un utenza amministrativa (ad
+      esempio acceduta con il comando “su”)?
+
+ 6.3. In quali casi una adeguata configurazione di sudo può sostituire efficacemente l’uso di un wrapper?</mark></pre>
+      </div>
+    </section>
+    <section class="exam">
+      <h2 class="exam-header">Appello del 18.07.2014 <span class="file-tag">exams/sicurezza_2014-07-18.pdf</span></h2>
+
+      <div class="question in-scope" data-status="in">
+        <pre class="q-text"><mark class="hl">1. Sicurezza del codice. Analizza la sicurezza nei seguenti stralci di codice C relativi alla esecuzione di un
+   comando di copia i cui parametri sono passati come argomenti dell’eseguibile.
+      1.1. int main(int argc, char** argv) {
+                    char buffer[2000];
+                    int j;
+                    strcpy(buffer, ”/bin/cp”);
+                    for( j=1; j&lt;argc; j++) {
+                         strcat(buffer, ” ”);
+                         strcat(buffer, argv[i]);
+                    }
+                    system(buffer); /*esegue il contenuto di buffer nella shell */
+               }
+
+         1.2. int main(int argc, char** argv) {
+                    char buffer[2000];
+                    if (strlen(argv[1])&gt;1999)
+                         {/*errore: argomento troppo lungo*/}
+                    strcpy(buffer, ”/bin/cp”);
+                    strcat(buffer, argv[1]);
+                    system(buffer); /*esegue il contenuto di buffer nella shell */
+               }
+
+         1.3. int main(int argc, char** argv) {
+                    /* esegue cp con gli stessi argomenti e lo stesso ambiente del padre */
+                    execve(“/bin/cp”, argv, environ);
+                                          /*environ punta all’ambiente corrente*/
+               }
+
+1.4. int main(int argc, char** argv) {
+                int j;
+                if (argc&gt;3)
+                      {/*errore: troppi argomenti*/}
+                for( j=1; j&lt;argc; j++)
+                   if(argv[j][0]==’-’)
+                      {/*errore: opzione per cp!*/}
+                execve(“/bin/cp”, argv, NULL); /*stessi argomenti ma ambiente nullo*/
+            }</mark></pre>
+      </div>
+      <div class="question in-scope" data-status="in">
+        <pre class="q-text"><mark class="hl">2. Sicurezza delle reti.
+       2.1. Descrivi il DDOS noto come syn-flood.
+Che caratteristiche ha il traffico che arriva all’obiettivo dell’attacco?
+
+Quali sono le risorse saturate?
+
+       2.2. Che ruolo può avere un firewall nella protezione dai syn-flood?
+
+       2.3. Descrivi una tecnica per effettuare load balancing su più firewall in modo che traffico relativo alla
+            stessa connessione passi per lo stesso firewall.</mark></pre>
+      </div>
+      <div class="question in-scope" data-status="in">
+        <pre class="q-text"><mark class="hl">3. Protocolli crittografici.
+      3.1. Supponi che un server B sia dotato di una chiave privata. Un client A, in possesso della relativa
+           chiave pubblica, deve autenticare B. Mostra il più semplice protocollo di autenticazione basato
+           sull’approccio challenge-response in cui il server decifra il challenge.
+
+                A                                       B
+
+       3.2. Considera il protocollo al punto 1. Che tipo di attacco crittoanalitico (tra ciphertext only, known
+            plaintext, chosen plaintext) si puo instaurare facendo solo richieste lecite a B?
+
+       3.3. Considera il protocollo al punto 1. Se un attaccante possiede un messaggio cifrato con la chiave
+            pubblica di B e ne vuole conoscere il contenuto come può sfruttare B?
+
+       3.4. Fornisci una variante del protocollo al punto 1 che non abbia i problemi elencati.
+
+            A                                       B</mark></pre>
+      </div>
+      <div class="question in-scope" data-status="in">
+        <pre class="q-text"><mark class="hl">4. Principi di progettazione
+      4.1. Progetto aperto. Perché è considerato un principio importante?
+
+4.2. Default sicuri. Perché è considerato un principio importante?
+
+       4.3. Mediazione completa. Perché è considerato un principio importante?
+
+       4.4. Nell’ambito dei sistemi operativi come si realizza il principio di mediazione completa?</mark></pre>
+      </div>
+      <div class="question in-scope" data-status="in">
+        <pre class="q-text"><mark class="hl">5. Pianificazione
+      5.1. Perché è importante avere un piano di sicurezza?
+
+       5.2. Quali sono gli obiettivi dell’ “analisi del rischio”
+
+5.3. In che rapporto è, in un piano di sicurezza, la parte relativa all’analisi del rischio con “l’analisi dello
+            stato attuale” e con le “contromisure”?
+Con l’analisi dello stato attuale:
+
+Con le contromisure:</mark></pre>
+      </div>
+      <div class="question out-of-scope" data-status="out">
+        <div class="q-badge out-badge">Fuori programma — Sicurezza Windows (fuori programma)</div>
+        <pre class="q-text">6. Sicurezza in ambiente Windows. Supponi di voler idealmente creare una matrice di accesso che
+   rappresenti lo stato di sicurezza di un sistema Windows.
+      6.1. Cosa identificheresti come soggetti?
+
+       6.2. Cosa identificheresti come oggetti?
+
+       6.3. Che cosa identificheresti come diritti?</pre>
+      </div>
+    </section>
+    <section class="exam">
+      <h2 class="exam-header">Appello del 18.02.2014 <span class="file-tag">exams/sicurezza_2014-02-18.pdf</span></h2>
+
+      <div class="question in-scope" data-status="in">
+        <pre class="q-text"><mark class="hl">1. Protocolli crittografici.
+  1.1. Fornisci un esempio di protocollo di autenticazione one-way vulnerabile a “replay attack”.
+              A (client)                                      B (server)
+
+Descrivi l’attacco:
+
+  1.2. Fornisci un esempio di protocollo di mutua autenticazione vulnerabile a “reflection attack”.
+              A (client)                                      B (server)
+
+Descrivi l’attacco:</mark></pre>
+      </div>
+      <div class="question out-of-scope" data-status="out">
+        <div class="q-badge out-badge">Fuori programma — DPS / Documento Programmatico di Sicurezza (fuori programma)
+        </div>
+        <pre class="q-text">2. Confronta il normale Piano di Sicurezza con il Documento Programmatico di Sicurezza.
+                       Piano di sicurezza                      Documento Programmatico di Sicurezza
+Obiettivi
+
+Obbligatorietà
+
+Contenuti
+
+Altro</pre>
+      </div>
+      <div class="question in-scope" data-status="in">
+        <pre class="q-text"><mark class="hl">3. Sicurezza del codice. Analizza la sicurezza nei seguenti stralci di codice C relativi alla lettura di una stringa
+    da standard input in cui la lunghezza della stringa è codificata in binario con due bytes all’inizio della stessa.
+  3.1. int main(int argc, char** argv) {
+               short len; /* intero di 2 bytes con segno */
+               char buffer[100];
+               read(stdin, &amp;len, 2); /*legge l’intero direttamente in binario*/
+               read(stdin, buffer, len);
+               buffer[len]=’\0’;    /*termina con zero*/
+               . . .
+      }
+
+ 3.2. int main(int argc, char** argv) {
+               short len; /* intero di 2 bytes con segno */
+               char buffer[100];
+               read(stdin, &amp;len, 2); /*legge l’intero direttamente in binario*/
+               if ( len+1 &gt; 100 ) {
+                     . . . /*gestione errore*/
+               }
+               read(stdin, buffer, len);
+               buffer[len]=’\0’;    /*termina con zero*/
+               . . .
+      }
+
+ 3.3. int main(int argc, char** argv) {
+               short len; /* intero di 2 bytes con segno */
+               char buffer[100];
+               read(stdin, &amp;len, 2); /*legge l’intero direttamente in binario*/
+               buffer=malloc(len+1);
+               read(stdin, buffer, len);
+               buffer[len]=’\0’;    /*termina con zero*/
+               . . .
+      }</mark></pre>
+      </div>
+      <div class="question in-scope" data-status="in">
+        <pre class="q-text"><mark class="hl">4. Sicurezza delle reti. Considera la rete in figura.
+                                                                         14.2.0.0/16
+                                                     firewall     eth1
+                                              eth2                                          Milano
+                                  Internet
+                                                          eth0
+
+                                                                                        …
+
+                                              firewall     eth0
+                                                                eth1     14.1.0.0/16
+                                                                                            Roma1
+                                                                 eth2
+
+                                                                          14.3.0.0/16
+                                                                                       Roma2
+
+Supponi che le tabelle di routing dei firewall siano correttamente configurate per assicurare la raggiungibilità
+completa, non ci sia alcun tipo di NAT e la configurazione del firewall di Roma sia la seguente.
+Roma
+      :FORWARD DROP
+      -A FORWARD –i eth1 -m state --state NEW -j ACCEPT
+      -A FORWARD -m state --state RELATED,ESTABLISHED -j ACCEPT
+
+ 4.1. Supponi di voler realizzare la seguente matrice di accesso per il sistema dei due firewall (“-” indica che
+      non può passare traffico).
+                              A Roma1           Roma2          Milano          Internet
+
+                   Da
+                   Roma1          -----------    Query            -                -
+                   Roma2          Reply          -----------      Reply            Reply
+                   Milano         -              Query            ------------     Query
+                   Internet       -              Query            Reply            ------------
+      Dai la configurazione del firewall di Milano per realizzare tale matrice di access, se possibile, o spiega
+      perché è impossibile. (Usa preferibilmente la sintassi di iptables/netfilter).
+
+ 4.2. Discuti l’impatto dell’eventuale presenza di costrutti tipo “–s 14.3.0.0/16” (match indirizzo ip sorgente)
+      nella configurazione del firewall di Milano sulla sicurezza.</mark></pre>
+      </div>
+      <div class="question in-scope" data-status="in">
+        <pre class="q-text"><mark class="hl">5. Sicurezza dei sistemi. Controllo di accesso per il filesystem in Unix.
+  5.1. Il controllo di accesso per il filesystem in Unix è discrezionario o mandatorio? perché?
+
+  5.2. Considera la seguente configurazione di permessi e compila la matrice di accesso sottostante.
+                  drwxr-xr-x           root root             /etc/
+                  -rw-r--r--           root root             /etc/passwd
+                  -rw-r-----           root shadow           /etc/shadow
+                  drwxr-xr-x           root root             /etc/ssl/
+                  drwx--x---           root ssl-cert         /etc/ssl/private/
+                  -rw-r--r--           root ssl-cert         /etc/ssl/private/certificate
+                  drwxr-xr-x           root root             /bin/
+                  -rwxr-sr-x           root shadow           /bin/expiry
+
+Nella matrice di accesso considera sempre che gli utenti accedono a file e directory tramite i propri processi che
+assumiamo essere lanciati dalla propria home. I diritti da indicare nella matrice di accesso sono i seguenti.
+    File:        R (apertura file in lettura), W (apertura file in scrittura), X (esecuzione)
+    Directory: L lettura lista dei file, A aggiunta di un file, D cancellazione di un file, S usare la directory in
+                 un pathname specificato per una qualsiasi system call.
+
+                 oggetto (file) →
+                                                                     directory:      file:         file:
+                                     file:     file:    directory:
+                                                                      /etc/ssl/   certificate     expiry
+           soggetto (utente) ↓      passwd   shadow      /etc/ssl/
+                                                                      private/
+         utente       gruppo
+         pippo           pippo
+
+         shadow          shadow
+
+         apache          ssl-cert
+
+         root            root
+
+  5.3. Commenta brevemente qui le tue risposte per le colonne relative a “private”, “certificate”, “expiry” e alla
+       riga relativa a “root”.
+private
+
+certificate
+
+expiry
+
+root</mark></pre>
+      </div>
+      <div class="question out-of-scope" data-status="out">
+        <div class="q-badge out-badge">Fuori programma — Sicurezza Windows (fuori programma)</div>
+        <pre class="q-text">6. Sicurezza in ambiente Windows. Security reference monitor.
+  6.1. Quali è l’output del security reference monitor?
+
+ 6.2. Quali sono gli input del security reference monitor?
+
+ 6.3. Riporta l’algoritmo applicato dal security reference monitor?</pre>
+      </div>
+    </section>
+    <section class="exam">
+      <h2 class="exam-header">Appello del 27.09.2013 <span class="file-tag">exams/sicurezza_2013-09-27.pdf</span></h2>
+
+      <div class="question in-scope" data-status="in">
+        <pre class="q-text"><mark class="hl">1. Sicurezza del codice. Considera il seguente codice C e rispondi alle seguenti domande.
+       int main(int argc, char** argv) {
+                char command[1000];
+                int i;
+                strcpy(command,’/bin/cp’);
+                for( i=1; i&lt;argc; i++) {
+                       strcat(command, “ “);
+                       strcat(command, argv[i]);
+                }
+                system(command); /*esegue command come comando nella shell del sistema */
+       }
+  1.1. Mostra lo stack nel momento in cui avviene una delle chiamate strcat(command, argv[i]). Assumi che lo
+       stack cresca verso il basso.
+
+  1.2. Elenca i problemi di sicurezza che riscontri nel codice sopra riportato e sottolinea le parti di codice
+       coinvolte. Nel caso di buffer overflow indica il momento in cui l’attacco ha effetto.
+
+  1.3. Supponi di non poter cambiare il codice e di voler eseguire tale codice con input non fidato, che
+       precauzioni prenderesti?</mark></pre>
+      </div>
+      <div class="question in-scope" data-status="in">
+        <pre class="q-text"><mark class="hl">2. Sicurezza delle reti. Considera la rete in figura.
+                                                                          14.2.0.0/16
+                                                      firewall     eth1
+                                              eth2                                           Milano
+                                  Internet
+                                                            eth0
+
+                                                                                         …
+
+                                               firewall     eth0
+                                                                 eth1     14.1.0.0/16
+                                                                                             Roma1
+                                                                   eth2
+
+                                                                           14.3.0.0/16
+                                                                                        Roma2
+
+Supponi che le tabelle di routing dei firewall siano correttamente configurate per assicurare la raggiungibilità
+completa, non ci sia alcun tipo di NAT e le configurazioni dei due firewall siano:
+Milano
+      :FORWARD DROP
+      -A FORWARD -i eth1 -m state --state NEW -j ACCEPT
+      -A FORWARD -o eth2 –s 14.1.0.0/16 -m state --state NEW -j ACCEPT
+      -A FORWARD –i eth2 –d 14.3.0.0/16 -m state --state NEW -j ACCEPT
+      -A FORWARD -m state --state RELATED,ESTABLISHED -j ACCEPT
+Roma
+      :FORWARD DROP
+      -A FORWARD –o eth2 -m state --state NEW -j ACCEPT
+      -A FORWARD –i eth1 -m state --state NEW -j ACCEPT
+      -A FORWARD -m state --state RELATED,ESTABLISHED -j ACCEPT
+
+ 2.1. Mostra la matrice di accesso del sistema dei due firewall per traffico tcp/udp. Inserisci nelle caselle “Q”
+      per richiesta, “R” per risposta o “-” per filtrato.
+                                A Roma1              Roma2     Milano           Internet
+
+                   Da
+                   Roma1           -----------
+                   Roma2                         -----------
+                   Milano                                       ------------
+                   Internet                                                      ------------
+ 2.2. Secondo te è possibile violare la policy mediante spoofing degli indirizzi sorgente? Spiega.
+
+ 2.3. Secondo te è possibile sostituire “–d 14.3.0.0/16” con altra direttiva che non coinvolge l’esplicita
+      menzione della subnet mantenendo inalterato il comportamento del firewall?</mark></pre>
+      </div>
+      <div class="question in-scope" data-status="in">
+        <pre class="q-text"><mark class="hl">3. Perfect forward secrecy.
+  3.1. Che significa che un protocollo di mutua autenticazione e scambio di chiave di sessione è dotato di
+       perfect forward secrecy?
+
+ 3.2. Mostra un protocollo di mutua autenticazione e scambio di chiave di sessione dotato di perfect forward
+      secrecy. Supponi che A e B siano dotati rispettivamente di chiavi private Ka,pr e Kb,pr e le corrispondenti
+      chiavi pubbliche Ka,pub Kb,pub siano note a tutti.
+
+           Ka,pr      A                                        B Kb,pr
+
+ 3.3. Che accortezza bisogna prendere nella generazione delle chiavi effimere?</mark></pre>
+      </div>
+      <div class="question in-scope" data-status="in">
+        <pre class="q-text"><mark class="hl">4. Sicurezza dei sistemi.
+  4.1. Descrivi brevemente 3 azioni di protezione tipiche di una attività di hardening.
+
+4.2. Descrivi una tecnica per la replica dei log di sistema su un server apposito.
+
+ 4.3. Il database degli utenti di una macchina deve contenere “in qualche forma” anche le password degli
+      utenti. Che probelmi di sicurezza vedi? Che contromisure suggerisci.</mark></pre>
+      </div>
+      <div class="question in-scope" data-status="in">
+        <pre class="q-text"><mark class="hl">5. Sicurezza in azienda. Ti viene chiesto di fare una consulenza per un laboratorio di calcolo universitario a
+    cui gli studenti possono accedere per utilizzare dei pc. Il cablaggio prevede che le macchine, compresa una
+    per l’amministrazione, siano attestate tutte sullo stesso switch (switch con supporto 802.1D, 802.1Q, ecc.).
+    Devi progettare gli aspetti tecnici e di processo relativi al soddisfacimento della seguente policy.
+    a) Conformità alla normativa vigente per quanto riguarda la sicurezza dei dati personali.
+    b) Isolamento tra le macchine nel senso che un virus o worm su una macchina non deve avere alcun
+        impatto sulle altre attraverso la lan.
+    c) In caso di segnalazioni da parte della polizia postale, deve essere possibile rintracciare l’utente che aveva
+        in uso una macchina in un certo istante.
+  5.1. Cosa suggerisci per soddisfare il punto (a) della policy?
+
+ 5.2. Cosa suggerisci per soddisfare il punto (b) della policy?
+
+5.3. Cosa suggerisci per soddisfare il punto (c) della policy?</mark></pre>
+      </div>
+      <div class="question out-of-scope" data-status="out">
+        <div class="q-badge out-badge">Fuori programma — Merkle Hash Tree (fuori programma)</div>
+        <pre class="q-text">6.  Merkel Hash Tree (MHT).
+  6.1. Descrivi la struttura di un MHT.
+
+  6.2. Come è fatta la “prova di non esistenza” di un elemento? Come si fa a verificarla?
+
+  6.3. Supponi che un attaccante voglia sostituire un valore di una sola foglia con un altro. Cosa dovrebbe essere
+       in grado di fare rispetto alla funziona di hash su cui si basa il MHT?</pre>
+      </div>
+    </section>
+    <section class="exam">
+      <h2 class="exam-header">Appello del 20.06.2013 <span class="file-tag">exams/sicurezza_2013-06-20.pdf</span></h2>
+
+      <div class="question in-scope" data-status="in">
+        <pre class="q-text"><mark class="hl">1. Attacchi ai sistemi di autenticazione. Confronta gli attacchi on-line (in cui il prompt di login è accessibile
+   via rete) e off-line (in cui il database utenti/password è disponibile in locale), compilando la seguente tabella
+   con le tue considerazioni.
+                       On-line                                      Off-line
+   Quali sono gli
+   strumenti tipici
+   necessari ad un
+   hacker per
+   portare
+   l’attacco?
+
+     Fai delle
+     considerazioni
+     sul tempo
+     necessario
+     all’attacco.
+
+     Elenca delle
+     contromisure
+     adottabili.</mark></pre>
+      </div>
+      <div class="question in-scope" data-status="in">
+        <pre class="q-text"><mark class="hl">2. Sicurezza in azienda. Durante il tuo normale lavoro in azienda ti accorgi che un certo software X va in
+    crash nel momento in cui si apre un file “fuori formato”. Il software X viene usato da gran parte dei
+    dipendenti tutti i giorni ed è un prodotto commerciale non customizzato (per esempio è un famoso lettore di
+    PDF).
+  2.1. Fai delle considerazioni tecniche circa la pericolosità di tale situazione.
+
+ 2.2. Supponi che il tuo ruolo nell’azienda non sia in alcuna relazione con la sicurezza e supponi che esista un
+      responsabile della sicurezza. Che cosa ti aspetti che faccia tale responsabile nel momento in cui viene a
+      conoscenza del problema?
+
+ 2.3. Supponi che non esista un responsabile della sicurezza. Che opzioni hai per dare un vantaggio
+      1. all’azienda
+      2. alla comunità</mark></pre>
+      </div>
+      <div class="question in-scope" data-status="in">
+        <pre class="q-text"><mark class="hl">      3. a te stesso (puoi elencare azioni “non-etiche” interessanti se ne conosci)
+ 1. all’azienda
+
+ 2.   alla comunità
+
+ 3.   a te stesso
+
+3. Web security. Descrivi brevemente i seguenti problemi di mostrandone un semplice esempio.
+  3.1. SQL injection
+Descrizione:
+
+Esempio:
+
+3.2. Non-persistent XSS
+Descrizione:
+
+Esempio:
+
+ 3.3. Persistent XSS
+Descrizione:
+
+Esempio:
+
+ 3.4. Cross site request forgery.
+Descrizione:
+
+Esempio:</mark></pre>
+      </div>
+      <div class="question in-scope" data-status="in">
+        <pre class="q-text"><mark class="hl">4. IDS
+  4.1. Che significano “falso positivo” e “falso negativo”?
+
+ 4.2. Secondo te sono più pericolosi i falsi negativi o i falsi positivi? Perché?
+
+ 4.3. Considera un IDS di rete, discuti i problemi tecnici e le soluzioni relative all’installazione in una rete
+      switchata.</mark></pre>
+      </div>
+      <div class="question in-scope" data-status="in">
+        <pre class="q-text"><mark class="hl">5. Rainbow tables
+  5.1. Qual’è la principale applicazione delle rainbow tables per un hacker?
+
+  5.2. Descrivi la struttura di una rainbow table e l’algoritmo di ricerca al suo interno.
+Struttura:
+
+Algoritmo di ricerca:
+
+  5.3. Qual’è la contromisura tipica per gli attacchi basati su raibow tables?</mark></pre>
+      </div>
+      <div class="question out-of-scope" data-status="out">
+        <div class="q-badge out-badge">Fuori programma — Sicurezza Windows (fuori programma)</div>
+        <pre class="q-text">6.   Windows security
+  6.1. Descrivi ciò che va in input al security reference monitor.
+
+ 6.2. Esprimi brevemente il vantaggio e lo svantaggio di tale approccio rispetto a ciò che viene fatto in unix.
+Vantaggio:
+
+Svantaggio:</pre>
+      </div>
+    </section>
+    <section class="exam">
+      <h2 class="exam-header">Appello del 19.02.2013 <span class="file-tag">exams/sicurezza_2013-02-19.pdf</span></h2>
+
+      <div class="question in-scope" data-status="in">
+        <pre class="q-text"><mark class="hl">1. Sicurezza delle reti.
+Considera la rete in figura                                                                                                                         Internet
+                                                                                 DMZ
+                                                                                    10.4.4.0/24
+
+I firewall delle sedi di Roma, Torino e Milano                                         eth2                                              eth2
+                                                                                              firewall
+sono collegati tra loro tramite uno switch a                        Torino                                                    firewall                    Milano
+                                                                                                  eth1                    eth1
+Bologna.                                                                            eth0                                                    eth0
+                                                                               10.1.1.0/24                                                      10.2.2.0/24
+Il firewall di Milano fa anche NAT rispetto a                                                                        Bologna
+Internet.                                                                                                            switch
+
+                                                                                                                 eth1
+La configurazione per tutti i firewall è la                                                                        firewall
+seguente.                                                                              Roma
+                                                                                                                 eth0
+                                                                                                   10.3.3.0/24
+Roma, Torino, Milano
+:FORWARD DROP
+-A FORWARD -m state –state
+      RELATED,ESTABLISHED -j ACCEPT
+-A FORWARD –i eth0 -m state --state NEW -j ACCEPT
+
+  1.1. Quali utenti tra quelli di Roma Milano e Torino possono accedere ad Internet? Perchè gli altri non ci
+       riescono? Cosa puoi dire della DMZ?
+
+  1.2. Sugerisci delle modifiche alle configurazioni per far sì che (1) gli utenti di Roma e Milano possano
+       accedere ad Internet ma quelli di Torino no, (2) gli utenti di Torino e Roma possano accedere alla DMZ
+       ma quelli di Milano no.
+
+  1.3. La configurazione che hai suggerito è vulnerabile a spoofing? In caso affermativo, suggerisci delle
+       contromisure sottofoma di modifiche di configurazione.</mark></pre>
+      </div>
+      <div class="question in-scope" data-status="in">
+        <pre class="q-text"><mark class="hl">2. Sicurezza del codice. Considera il seguente codice C in cui la funzione quotedCopy() fa la copia di una
+   stringa aggiungendo delle backslash prima di dei caratteri backquote « ` ».
+      void quotedCopy(char* from, char* to) { ... }
+
+      int main(int argc, char** argv) {
+               char inpt[1001], quotedInpt[1003];
+               char *command;
+               scanf(“%1000s”,inpt);
+               quotedCopy(inpt, quotedInpt);
+               command=malloc(sizeof(quotedInpt)+20);
+               sprintf(command, “ls –l %s”, quotedInpt);
+               system(command);
+      }
+ 2.1. Sottolinea le righe di codice che secondo te introducono una vulnerabilità e descrivi i relativi problemi di
+      sicurezza.
+
+ 2.2. Se tu potessi cambiare il codice come risolveresti i problemi riscontrati?</mark></pre>
+      </div>
+      <div class="question in-scope" data-status="in">
+        <pre class="q-text"><mark class="hl">3. Sicurezza delle Public Key Infrustructure (PKI).
+  3.1. I certificati delle CA sono diversi dagli altri. Spiega le motivazioni di tale approccio e che verifiche deve
+       fare un browser in quest’ambito.
+
+3.2. Validità del certificato. Perché è necessario avere tale vincolo in un certificato? Come si deve comportare
+      un browser in quest’ambito?
+
+ 3.3. Cosa succede se una chiave privata viene erroneamente pubblicata? Descrivi rischi e contromisure
+      previste.</mark></pre>
+      </div>
+      <div class="question in-scope" data-status="in">
+        <pre class="q-text"><mark class="hl">4. Principi di progettazione
+  4.1. Descrivi brevemente il principio del confinamento
+
+ 4.2. Descrivi brevemente il principio del minimo privilegio
+
+ 4.3. Elenca tre meccanismi a te noti nell’ambito dei sistemi operativi (ad esempio nell’ambito dei sistemi unix
+      o windows), che sono preposti ad attuare politiche di confinamento e/o restrizione di privilegio.
+
+ 4.4. Il principio del minimo privilegio in unix è molto complesso da attuare a livello di processo, cioè come
+      vincoli imposti alle system call che il processo può invocare. Mostra due esempi di politiche difficili da
+      supportare in unix.</mark></pre>
+      </div>
+      <div class="question in-scope" data-status="in">
+        <pre class="q-text"><mark class="hl">5. Perfect forward secrecy. Descrivi.</mark></pre>
+      </div>
+      <div class="question out-of-scope" data-status="out">
+        <div class="q-badge out-badge">Fuori programma — Cloud DB / ADS (fuori programma)</div>
+        <pre class="q-text">6.   Considera i rischi legati all’adozione di un database in cloud pubblica rispetto alle
+   seguenti coordinate di sicurezza: confidenzialità, integrità, disponibilità. Per ciascuna di esse descrivi
+   brevemente, rischio, una contromisura ed eventuali limiti di applicabilità della contromisura indicata.
+ 6.1. Confidenzialità.
+Rischio
+
+Contromisura
+
+Limiti
+
+ 6.2. Integrità.
+Rischio
+
+Contromisura
+
+Limiti
+
+ 6.3. Disponibilità.
+Rischio
+
+Contromisura
+
+Limiti</pre>
+      </div>
+    </section>
+    <section class="exam">
+      <h2 class="exam-header">Appello del 18.07.2012 <span class="file-tag">exams/sicurezza_2012-07-18.pdf</span></h2>
+
+      <div class="question in-scope" data-status="in">
+        <pre class="q-text"><mark class="hl">1. Rispondi alle seguenti domande sulle vulnerabilità dei siti web
+  1.1. Descrivi l'attacco XSS persistente facendo un esempio.
+Descrizione
+
+esempio
+
+ 1.2. Un sito web con url http://... che ha una form la cui action punta ad un url https://.... può essere
+      considerato sicuro secondo te? Discuti il problema rispetto alla percezione dell'utente e a un possibile
+      attacco a tua scelta.
+Percezione dell’utente
+
+Attacco
+
+ 1.3. Descrivi l'attacco di tipo cross site request forgery facendo un esempio
+Descrizione
+
+esempio</mark></pre>
+      </div>
+      <div class="question in-scope" data-status="in">
+        <pre class="q-text"><mark class="hl">2. Considera la rete in figura
+
+                                                                      Internet
+                                                                                                        DMZ
+                                                                                                                10.4.4.0/24
+
+                                                                                          eth3
+                                                firewall
+                                 Torino                                        firewall          eth2
+                                                eth1                                                          Milano
+                                       eth0                                       eth1       eth0
+                                  10.1.1.0/24                                                     10.2.2.0/24
+
+                                                                      Bologna
+                                                                      switch
+
+                                                                  eth1
+                                                                    firewall
+                                                Roma
+                                                                  eth0
+                                                    10.3.3.0/24
+
+I firewall delle sedi di Roma, Torino e Milano sono collegate tra loro tramite uno switch a Bologna. Le
+configurazioni dei firewall sono le seguenti. Il firewall di Milano fa anche NAT rispetto a Internet.
+Roma
+        :FORWARD DROP
+        -A FORWARD -m state --state RELATED,ESTABLISHED -j ACCEPT
+        -A FORWARD –i eth0 -m state --state NEW -j ACCEPT
+        -A FORWARD –i eth1 –s 10.4.4.0/24 -m state --state NEW -j ACCEPT
+Torino
+        :FORWARD DROP
+        -A FORWARD -m state --state RELATED,ESTABLISHED -j ACCEPT
+        -A FORWARD –i eth0 -m state --state NEW -j ACCEPT
+        -A FORWARD –i eth1 –s 10.4.4.0/24 -m state --state NEW -j ACCEPT
+Milano
+        :FORWARD DROP
+        -A FORWARD -m state --state RELATED,ESTABLISHED -j ACCEPT
+        -A FORWARD -o eth2 -m state --state NEW -j ACCEPT
+        -A FORWARD -o eth1 –s 10.4.4.0/24 -m state --state NEW -j ACCEPT
+        -A FORWARD -i eth0 –o eth4 -m state --state NEW -j ACCEPT
+  2.1. Compila la seguente matrice di accesso per la rete inserendo Q: Richiesta, R: Risposta. Ignora eventuali
+       problemi relativi allo spoofing.
+                a Pc Roma               Pc Torino            Pc Milano        DMZ                 Internet
+da
+Pc Roma
+
+Pc Torino
+
+Pc Milano
+
+DMZ
+
+Internet
+
+2.2. Descrivi i problemi di spoofing che trovi nelle configurazioni date, specificando anche da quali sorgenti
+      possono venire gli attacchi e verso quali destinazioni possono essere inviati con successo.
+
+ 2.3. Dai una soluzione che prevenga i problemi di spoofing trovati al punto 2.2 e scrivi esplicitamente le
+      configurazioni da aggiungere ai router di Roma Milano e Torino.</mark></pre>
+      </div>
+      <div class="question in-scope" data-status="in">
+        <pre class="q-text"><mark class="hl">3. Rispondi alle seguenti domande sulla sicurezza dei sistemi unix.
+  3.1. Set UID bit: a cosa server, come funziona e che rischi di sicurezza comporta?
+A che cosa serve
+
+come funziona
+
+che rischi di sicurezza comporta
+
+3.2. Permesso “serarch” per le directory: come viene rappresentato dai filesystem e che ruolo ha
+       nell’algoritmo di controllo di accesso di un sistema unix?
+rappresentazione
+
+ruolo nell’algoritmo di controllo di accesso.</mark></pre>
+      </div>
+      <div class="question in-scope" data-status="in">
+        <pre class="q-text"><mark class="hl">4. Public Key Infrastructure
+  4.1. Descrivi il motivo per avere certificati che siano validi per un limitato arco temporale. Chi ha l'onere di
+       verificare la validita del certificato?
+Motivazione
+
+Chi verifica
+
+ 4.2. Descrivi il motivo per avere certificati che siano revocabili. Come avviene la revoca? Chi verifica se un
+      certificato è stato revocato?
+Motivazione
+
+Procedura di revoca
+
+Chi verifica
+
+4.3. Descrivi il motivo per avere certificati che non siano usabili per firmare altri certificati. Chi attua tale
+      verifica?
+Motivazione
+
+Chi verifica
+
+ 4.4. Certificati self-signed. Qual è la valenza di sicurezza di tali certificati? Motiva la risposta.</mark></pre>
+      </div>
+      <div class="question in-scope" data-status="in">
+        <pre class="q-text"><mark class="hl">5. Pianificazione della sicurezza
+  5.1. Supponi di dover far capire al tuo capo (che non si occupa di sicurezza) il valore di un certo piano di
+       sicurezza già redatto. Elenca brevemente gli aspetti che metteresti in risalto per metterlo in grado di
+       decidere se eseguire il piano o no.
+
+ 5.2. Quali sono secondo te delle buone pratiche per progettare le contromisure e per pianificare il loro
+      acquisto/deployment?</mark></pre>
+      </div>
+      <div class="question out-of-scope" data-status="out">
+        <div class="q-badge out-badge">Fuori programma — ADS / integrità DB remoto (fuori programma)</div>
+        <pre class="q-text">6.   Considera un database A in locale, di una sola tabella con molti record, aggiornato di
+   frequente (ad sempio con insert e delete di interi record), e un backup remoto B collocato su un server non
+   fidato presso un cloud provider. B è aggiornato in sincronia con A ma non viene mai letto se non in caso di
+   disaster recovery.
+ 6.1. Poiché B è non fidato potrebbe essere manomesso. Vorremmo mantenere un hash H in locale dell'intero
+      database A in modo da rilevare eventuali manomissioni di B. Descrivi un modo per fare questo badando
+      all'efficienza dell'operazione di aggiornamento.
+Descrizione della soluzione proposta per mantenere H
+
+Complessità computazionale dell'aggiornamento del db (es. insert di un record) comprendente il ricalcolo di H
+
+  6.2. Supponi che in caso di disaster recovery si rilevi che l'hash di B non sia pari ad H. Secondo la tua
+       soluzione è possibile distinguere parti manomesse da parti integre? Spiega.</pre>
+      </div>
+    </section>
+    <section class="exam">
+      <h2 class="exam-header">Appello del 07.02.2012 <span class="file-tag">exams/sicurezza_2012-02-07.pdf</span></h2>
+
+      <div class="question in-scope" data-status="in">
+        <pre class="q-text"><mark class="hl">1. Considera il seguente codice C e rispondi alle seguenti domande.
+       int main(int argc, char** argv) {
+                char from[1001];
+                char to[2001];
+                char *args[2];
+                scanf(“%2000s %1000s”, from, to);
+                args[0]=”/bin/cp”;
+                args[1]=from;
+                args[2]=to;
+                args[3]=NULL;
+                execve(args[0], args, NULL);
+                printf(“copia eseguita con successo”)
+       }
+  1.1. Sottolinea le righe di codice che introducono una vulnerabilità.
+  1.2. Elenca i problemi di sicurezza che riscontri nel codice sopra riportato.
+
+ 1.3. Nel fare i test si riscontra che “copia eseguita con successo” non viene mai stampato? Che significa?
+
+ 1.4. Supponi di sostituire execve(args[0], args, NULL) con il seguente codice
+      char cmd[3020];
+      sprintf(cmd, “/bin/cp %s %s”, from, to); /* come printf ma output nella stringa cmd*/
+      system(cmd); /* esegue cmd in una shell */
+      Che problemi di sicurezza riconosci?</mark></pre>
+      </div>
+      <div class="question in-scope" data-status="in">
+        <pre class="q-text"><mark class="hl">2. Rispondi alle seguenti domande su Distributed DoS
+  2.1. Descrivi il concetto di botnet e il ruolo svolto nei DDoS?
+
+ 2.2. Descrivi il DDoS noto come syn-flood e i meccanismi su cui fa leva per interrompere il servizio.
+
+ 2.3. Descrivi la contromisura nota come syn-cookies?</mark></pre>
+      </div>
+      <div class="question mixed-scope" data-status="mixed">
+        <div class="sub-part sub-intro">
+          <pre class="q-text"><mark class="hl">3. Il client Alice contatta il server Bob, sulla stessa lan, usando il protocollo ssl con la seguente cypher suite:
+    TLS_RSA_WITH_RC4_128_SHA. Cindy, sulla stessa lan, vorrebbe visionare il contenuto della
+    comunicazione. Rispondi alle seguenti domande.</mark></pre>
+        </div>
+        <div class="sub-part in-scope" data-status="in">
+          <pre
+            class="q-text"><mark class="hl">  3.1. Supponi che Cindy voglia sniffare il traffico tra A e B, se la lan è switchata che tecnica deve adottare?</mark></pre>
+        </div>
+        <div class="sub-part out-of-scope" data-status="out">
+          <div class="q-badge out-badge">Fuori programma — SSL cipher suite (fuori programma)</div>
+          <pre class="q-text"> 3.2. Supponi che Cindy sniffi il traffico fra A e B, riesce a vedere il contenuto in chiaro o cifrato?
+                           Chiaro        cifrato      (metti una x sulla risposta corretta)</pre>
+        </div>
+        <div class="sub-part out-of-scope" data-status="out">
+          <div class="q-badge out-badge">Fuori programma — SSL cipher suite (fuori programma)</div>
+          <pre
+            class="q-text"> 3.3. Il server è autenticato?   SI        NO        (metti una x sulla risposta corretta)</pre>
+        </div>
+        <div class="sub-part out-of-scope" data-status="out">
+          <div class="q-badge out-badge">Fuori programma — SSL cipher suite (fuori programma)</div>
+          <pre
+            class="q-text"> 3.4. Il client è autenticato?   SI        NO        (metti una x sulla risposta corretta)</pre>
+        </div>
+        <div class="sub-part in-scope" data-status="in">
+          <pre class="q-text"><mark class="hl">3.5. Supponi che Cindy sia a conoscenza di tutti i segreti a lungo termine in gioco. Cindy riesce a decodificare
+      il traffico? Descrivi il perché.
+DECODIFICA              NON DECODIFICA (metti una x sulla risposta corretta)
+Perché?</mark></pre>
+        </div>
+        <div class="sub-part in-scope" data-status="in">
+          <pre class="q-text"><mark class="hl"> 3.6. Conosci un modo per evitare che la conoscenza dei segreti a lungo termine possa permettere a Cindy di
+      decodificare il traffico semplicemente sniffandolo?</mark></pre>
+        </div>
+      </div>
+      <div class="question in-scope" data-status="in">
+        <pre class="q-text"><mark class="hl">4. Rispondi alle seguenti domande sul confinamento e sul controllo di accesso nei sistemi unix
+  4.1. E’ possibile per un utente X far sì che i propri file siano accessibili solo da X? Eventualmente descrivi
+       come.
+
+ 4.2. E’ possibile per un amministratore far sì che i file dell’utente X siano accessibili solo da X
+      indipendentemente dalla sbadataggine di X? Eventualmente descrivi come.
+
+4.3. E’ possibile per un amministratore far sì che un utente X possa a suo piacimento installare processi
+      server (es. TCP) ma un utente Y, diverso da X, no? Eventualmente descrivi come.</mark></pre>
+      </div>
+      <div class="question in-scope" data-status="in">
+        <pre class="q-text"><mark class="hl">5. Analisi dei rischi
+  5.1. Nella pianificazione della sicurezza informatica, i risultati dell’analisi dei rischi che ruolo hanno?
+
+ 5.2. Elenca tutti i modi che conosci per trattare i rischi e descrivili brevemente.
+
+ 5.3. Discuti il trattamento dei rischi ad altissimo impatto e bassissima probabilità (disastri) in ambito
+      informatico.</mark></pre>
+      </div>
+      <div class="question out-of-scope" data-status="out">
+        <div class="q-badge out-badge">Fuori programma — Sicurezza Windows (fuori programma)</div>
+        <pre class="q-text">6.   Sicurezza in ambiente Windows.
+  6.1. Descrivi la struttura e la semantica delle ACL contenute nel security descriptor per gli executive objects
+       di Windows.
+
+  6.2. Descrivi tutti gli input e l’output del security refernce monitor di Windows.
+
+  6.3. Descrivi il controllo di accesso mandatorio in Windows e i suoi scopi.</pre>
+      </div>
+    </section>
+    <section class="exam">
+      <h2 class="exam-header">Appello del 07.02.2011 <span class="file-tag">exams/sicurezza_2011-02-07.pdf</span></h2>
+
+      <div class="question in-scope" data-status="in">
+        <pre class="q-text"><mark class="hl">1. Considera il seguente codice C e rispondi alle seguenti domande.
+       int main(int argc, char** argv) {
+                char b1[100];
+                char b2[1000];
+                b2[0]=’\0’; /* init b2 with an empty string */
+                scanf(“%s”, b1);
+                for (int i=1; i&lt;=20; i++)
+                      strcat(b2, b1); /* copy b1 at the end of b2 */
+                ...
+       }
+  1.1. Elenca i problemi di sicurezza che riscontri nel codice sopra riportato.
+
+ 1.2. Supponi che strcat(b2, b1) sia sostuito con strncat(b2, b1, 100) la sicurezza del codice
+      è migliorata, peggiorata o è invariata? Spiega.
+
+ 1.3. Supponi che strcat(b2, b1) sia sostuito con strncat(b2, b1, 1000) la sicurezza del codice
+      è migliorata, peggiorata o è invariata? Spiega.
+
+ 1.4. Suggerisci delle modifiche per eliminare le vulnerabilità riscontrate</mark></pre>
+      </div>
+      <div class="question in-scope" data-status="in">
+        <pre class="q-text"><mark class="hl">2. Sicurezza dei sistemi UNIX
+  2.1. Descrivi sinteticamente la procedura di login (o grafica, o testuale, o via rete a tua scelta), la sua
+       interazione con PAM e l’effetto sull’UID e sull’EUID.
+
+ 2.2. Descrivi sinteticamente il ruolo del EUID nel controllo di accesso di una system call generica o puoi fare
+      un sempio a tua scelta se vuoi.
+
+ 2.3. Descrivi sinteticamente le vulnerability di syslog quando utilizzato via rete.</mark></pre>
+      </div>
+      <div class="question mixed-scope" data-status="mixed">
+        <div class="sub-part sub-intro">
+          <pre class="q-text"><mark class="hl">3. Considera un ambiente ospedaliero altamente informatizzato, in cui molti dei “servizi critici” (cartelle
+    cliniche, controllo apparati medicali, tele-surgery, ecc.) sono basati su tecnologie informatiche e i vari
+    sistemi sono in comunicazione tra di loro mediante reti IP. Si deve predisporre un piano di sicurezza, verrà
+    dato un appalto ad una ditta esterna ma il tuo manager vuole capire le criticità al più presto.</mark></pre>
+        </div>
+        <div class="sub-part in-scope" data-status="in">
+          <pre
+            class="q-text"><mark class="hl">  3.1. Suggerisci una policy di 3-4 righe per il tuo manager che non è esperto di tecnologie.</mark></pre>
+        </div>
+        <div class="sub-part in-scope" data-status="in">
+          <pre class="q-text"><mark class="hl"> 3.2. Quali sono i rischi più importanti che vedi, anche rispetto alla policy che hai dato e che suggerimenti dai
+      per mitigarli.</mark></pre>
+        </div>
+        <div class="sub-part out-of-scope" data-status="out">
+          <div class="q-badge out-badge">Fuori programma — Common Criteria EAL (fuori programma)</div>
+          <pre class="q-text">3.3. Supponi che una ditta suggerisca per certi sistemi una certificazione Common Criteria EAL 4+ senza
+      specificare null’altro, hai commenti da fare?</pre>
+        </div>
+      </div>
+      <div class="question in-scope" data-status="in">
+        <pre class="q-text"><mark class="hl">4. Considera la rete in figura.
+                                                                         10.2.0.0/16
+                                                     firewall     eth1
+                                                                                             Milano
+                                         193.2.2.22        eth0
+
+                                                                                         …
+                                                Internet
+
+                                         193.1.1.11
+                                                           eth0
+                                          firewall                       10.1.0.0/16
+                                                              eth1
+                                                                                             Roma1
+                                               eth3               eth2
+                                         10.3.0.0/16
+                                                     .3
+                                                                          10.2.0.0/16
+                                                                                        Roma2
+                                                      www
+
+ Le due sedi di Roma e Milano appartengono alla stessa organizzazione ma ciascuna intranet è indipendente.
+ Le interfaccie esterne dei due firewall (eth0) hanno indirizzo ip pubblico e staticamente assegnato dal
+ provider. I due firewall fanno anche da nat. Milano deve poter accedere a www. Per fare questo, il firewall/nat
+ di Roma è staticamente configurato per mostrare il server www con ip 10.3.0.3 su porta 80 come 193.1.1.11
+ su porta 80. Www non deve poter essere visibile dal resto di Internet ma solo dalle macchine di Milano e
+ Roma). Per il resto, le tre macchine di Roma e Milano devono poter accedere a Internet come iniziatori di
+ comunicazione (di qualsiasi tipo) ma devono essere protette da attacchi provenienti da Internet, e non devono
+ poter comunicare tra di loro. Www non deve poter inziare connessioni.
+ 4.1. Mostra la configurazione dei firewall di Roma e Milano. Ignora il fatto che il firewall fa anche da nat e
+      mostra solo le regole per il filtering.
+Milano
+
+Roma
+
+4.2. Discuti i rischi di avere www visibile sulla interfaccia esterna, anche se filtrato per accesso solo da
+         Milano
+
+    4.3. Supponi che l’organizzazione voglia aumentare la sicurezza del collegamento tra le sedi. Proponi una
+         tecnologia per realizzare una VPN cifrata tra i due firewall.
+
+    4.4. Supponi di voler mantenere la stessa policy all’interno dell’azienda, cioè i pc di Roma e di Milano non
+         devono poter comunicare tra loro. Ci saranno delle regole di filtraggio apposite. Secondo te, la VPN come
+         viene specificata in tali regole?</mark></pre>
+      </div>
+      <div class="question in-scope" data-status="in">
+        <pre class="q-text"><mark class="hl">5. Alice e Bob hanno un segreto condiviso K. Mostra un protocollo di mutua autenticazione e scambio di
+   chiave di sessione (S) che
+       faccia uso di chiavi simmetriche (K, K1, K2, ecc.) e nonce (R1, R2, ecc.) ma non di chiavi asimmetriche,
+       non sia vulnerabile ad attacco del tipo known plaintext
+       usi il segreto condiviso K per cifrare solo il primo messaggio
+Usa la notazione suggerita tra parentesi nel testo per chiavi e nonce.
+
+K         A                                           B    K              Scrivi qui eventuali note
+
+S=                                                    S=</mark></pre>
+      </div>
+      <div class="question out-of-scope" data-status="out">
+        <div class="q-badge out-badge">Fuori programma — ADS / Cloud computing (fuori programma)</div>
+        <pre class="q-text">6.   Strutture dati autenticate e sicurezza del cloud computing.
+  6.1. Per quanto riguarda la sicurezza, quali sono le principali differenze da tenere in considerazione tra servizi
+       informatici in public cloud rispetto a medesimi servizi gestiti in proprio? Dai una lista coincisa.
+
+  6.2. Supponi di usare uno storage remoto e non fidato per un database. Supponi di avere una struttura di
+       Merkle Hash Tree per la verifica dell’integrità. Supponi di memorizzare il basis direttamente nel servizio
+       di storage, e solo li. Se un client vuole verificare l’integrità delle sue query che rischi corre ad usare tale
+       basis? Spiega.</pre>
+      </div>
+    </section>
+    <section class="exam">
+      <h2 class="exam-header">Appello del 15.07.2010 <span class="file-tag">exams/sicurezza_2010.07.15.pdf</span></h2>
+
+      <div class="question in-scope" data-status="in">
+        <pre class="q-text"><mark class="hl">1. Considera il seguente codice C e rispondi alle seguenti domande.
+       int main(int argc, char** argv){
+       char a[101];
+       char* d;
+       getwd(a);           /* ottieni la directory corrente */
+       d= (char*)malloc(1000);
+       scanf(“%9999”, d);
+       …
+       }
+  1.1. Sottolinea il codice che secondo te dà luogo a vulnerabilità.
+  1.2. Per ciascuna vulnerabilità mostra i problemi descrivendo brevemente come si può effettuare un attacco.
+
+ 1.3. Supponi di essere responsabile della sicurezza dell’esecuzione di tale codice e di non poter cambiare
+      l’eseguibile. Considera le vulnerabilità identificate ai punti 1.1 e 1.2, cosa dovrebbe fare un wrapper
+      minimale per rendere impossibile un uso malevolo del software?
+
+ 1.4. Considera le vulnerabilità di tipo buffer overflow riscontrate in 1.1. e 1.2 e i relativi attacchi. Considera i
+      retrun pointer che vengono sovrascritti. Tali return pointer sono relativi a stack frame di certe chiamate a
+      funzione. Quali? Mostra il layout dello stack supponendo che questo cresca verso indirizzi alti.
+Nomi funzioni
+
+Stack layout</mark></pre>
+      </div>
+      <div class="question in-scope" data-status="in">
+        <pre class="q-text"><mark class="hl">2. AAA nei sistemi DAC e MAC.
+  2.1. Quali sono le operazioni comprese sotto il nome di AAA? Dai un diagramma che ne mostri l’ordine di
+       esecuzione di tali operazioni nei sistemi DAC.
+
+ 2.2. Come si modifica il diagramma nei sistemi MAC? Qual’è l’impatto sul controllo di accesso?
+
+ 2.3. Per ciascuno degli elementi/operazioni di cui hai discusso nei due punti precedenti dai un esempio di
+      tecnologia realizzativa.</mark></pre>
+      </div>
+      <div class="question in-scope" data-status="in">
+        <pre class="q-text"><mark class="hl">3. Considera un utente che accede ad un sito “sicuro” e invia dati tramite una form. Rispondi alle seguenti
+    domande sulla sicurezza dell’operazione.
+  3.1. Se l’utente vede solo un lucchetto chiuso nel browser ciò è sufficiente per assicurargli la sicurezza del
+       sito? Che attività suggeriresti all’utente per essere maggiormente sicuro?
+
+3.2. Se il sito è basato su frame e l’utente non vede il lucchetto secondo te è possibile che i dati sottomessi
+       con la form siano comunque inviati in sicurezza? Perché?
+E’ possibile?
+
+Perché?
+
+ 3.3. Che verifiche deve fare il browser sul certificato?
+
+ 3.4. Cosa sono le trust anchor? Se il computer su cui sta navigando l’utente non è fidato, che problemi ci
+      possono essere con le trust anchor?</mark></pre>
+      </div>
+      <div class="question in-scope" data-status="in">
+        <pre class="q-text"><mark class="hl">4. Protocolli di autenticazione.
+  4.1. Mostra un protocollo di autenticazione a chiave simmetrica vulnerabile al replay attack.
+
+4.2. Descrivi il concetto di nonce e le sue proprietà fondamentali per l’uso nell’autenticazione .</mark></pre>
+      </div>
+      <div class="question in-scope" data-status="in">
+        <pre class="q-text"><mark class="hl">5. Ti viene chiesto di occuparti della pianificazione della sicurezza di una realtà produttiva. Per una efficiacia
+    dell’azione dovresti attenerti a delle buone pratiche. Rispondi alle seguenti domande.
+  5.1. Accetteresti l’incarico pur sapendo che il management non è al corrente della tua attività? Motiva.
+
+ 5.2. Quali principi di analisi e mitigazione del rischio adotteresti?
+
+ 5.3. A valle dell’analisi del rischio e del progetto delle contromisure devi pianificare le azioni (tempi, budget,
+      altre risorse) per mettere in sicurezza l’azienda. Che principi adotteresti?
+
+5.4. Il piano è molto complesso. Come gestisci la responsabilità della sua corretta applicazione? Che strategia
+      di auditing suggerisci?
+Responsabilità
+
+Auditing</mark></pre>
+      </div>
+      <div class="question out-of-scope" data-status="out">
+        <div class="q-badge out-badge">Fuori programma — ADS / DB outsourced (fuori programma)</div>
+        <pre class="q-text">6.    Considera il modello in cui il DB sia su un server S1 e la struttura dati autenticata sia
+       su un server S2. S1 e S2 sono entrambi non fidati. Supponi che un client fidato faccia interrogazioni usando
+       S1 e S2. Rispondi alle seguenti domande.
+     6.1. Dai il sequence diagram relativo ad una query autenticata (autenticated GET).
+
+        S1                         Client                             S2
+
+ 6.2. Supponi che S1 e S2 cooperino nell’alterare i dati. La sicurezza del DB outsourced è ancora garantita?
+      Perché?
+La sicurezza è garantita?
+
+Perché?
+
+     6.3. Dai il sequence diagram relativo all’operazione di update (autenticated PUT).
+
+        S1                         Client                             S2</pre>
+      </div>
+    </section>
+    <section class="exam">
+      <h2 class="exam-header">Appello del 08.02.2010 <span class="file-tag">exams/sicurezza_2010.02.08.pdf</span></h2>
+
+      <div class="question in-scope" data-status="in">
+        <pre
+          class="q-text"><mark class="hl">1. Considera il seguente codice C e rispondi alle seguenti domande.
+       int main(int argc, char** argv) {
+       char dir[99999];
+       char *command;
+       scanf(“%999999s”,dir);
+       command=malloc(sizeof(dir)+20);
+       sprintf(command, “ls –l %s”, dir);
+       system(command);
+       ...
+       }
+  1.1. Descrivi i problemi di sicurezza che riscontri ne l codice sopra riportato.
+
+  1.2. Se tu fossi responsabile della sicurezza dell’esecuzione di quel codice ma non puoi cambiarlo, come ti
+       comporteresti. Rispondi nei due casi in cui l’input è fidato e in cui l’input è non fidato
+Input fidato
+
+Input no n fidato
+
+ 1.3. Supponi di poter cambiare il codice, che cosa suggeriresti ai programmatori per migliorarne la sicurezza?</mark></pre>
+      </div>
+      <div class="question in-scope" data-status="in">
+        <pre class="q-text"><mark class="hl">2. Considera il concetto di hash crittografico
+  2.1. Descrivi l’attaco di tipo birthday, mostrando un esempio
+
+ 2.2. Descrivi l’attacco per mezzo di rainbow table e la struttura del database utilizzato.</mark></pre>
+      </div>
+      <div class="question in-scope" data-status="in">
+        <pre class="q-text"><mark class="hl">3. Considera la rete in figura.
+                                                                       10.2.0.0/16
+                                                   firewall     eth0
+                                                                                          Milano
+                                                         eth1
+
+                                                                                      …
+
+                            Internet
+
+                                            firewall     eth4
+                                                            eth1       10.1.0.0/16
+                                         eth0                                             Roma1
+                                                eth3            eth2
+
+                                                                        10.3.0.0/16
+                                                                                     Roma2
+                                                       www
+
+Supponi che le tabelle di routing dei firewall siano correttamente configurate per assicurare la raggiungibilità
+completa e le configurazioni dei due firewall siano:
+Milano
+       :FORWARD DROP
+       -A FORWARD -i eth0 -m state --state NEW -j ACCEPT
+       -A FORWARD -m state --state RELATED,ESTABLISHED -j ACCEPT
+
+Roma
+       :FORWARD DROP
+       -A FORWARD -i eth1 -m state --state NEW -j ACCEPT
+       -A FORWARD -i eth2 –o eth0 -m state --state NEW -j ACCEPT
+       -A FORWARD -i eth4 –o eth3 -m state --state NEW -j ACCEPT
+       -A FORWARD -m state --state RELATED,ESTABLISHED -j ACCEPT
+
+ 3.1. Mostra un matrice di accesso del sistema dei due firewall per traffico tcp/udp. Inserisci nelle caselle “Q ”
+      per richiesta, “R” per risposta o “-” per filtrato.
+                        A Milano            Roma1         Roma2        www            Internet
+
+             Da
+             Milano         ------------
+             Roma1                         -----------
+             Roma2                                         -----------
+             www                                                          -----------
+             Internet                                                                   ------------
+ 3.2. Supponi di avere un secondo ISP presso milano. Ciascuna sede usa il suo ISP per tutte le comunicazioni.
+      Nessuna ridondanza sul fault dell’ISP. Il link tra le sedi è usato solo per le comunicazioni tra le due sedi.
+      Descrivi la configurazione del routine e del firewalling, o problemi che riscontrati che ne impediscono la
+      realizzazione (ignora l’esistenza di www).
+Routing:
+
+Firewalling:
+
+ 3.3. Come sopra, ma Entrambe le sedi usano l’ISP di Roma se questo è disponibile, altrimenti usano l’ISP di
+      Milano. Il link tra le sedi è utilizzato anche per l’accesso ad Internet dalla sede di Milano in situazione
+      normale e da Roma in caso di backup. Descrivi la configurazione del routine e del firewalling, o problemi
+      che riscontrati che ne impediscono la realizzazione (ignora l’esistenza di www).
+Routine
+
+Firewalling</mark></pre>
+      </div>
+      <div class="question out-of-scope" data-status="out">
+        <div class="q-badge out-badge">Fuori programma — DPS / Normativa antiterrorismo (fuori programma)</div>
+        <pre class="q-text">4. Documento Programmatico di Sicurezza e Piano di Sicurezza.
+  4.1. Confronta i due documenti
+                          DPS                                 Piano di sicurezza
+Obiettivi
+
+Contenuti
+
+Obbligatorietà
+
+Altro
+
+ 4.2. Descrivi, per ciascuno dei due documenti, quale è il rapporto con la normativa antiterrorismo specificando
+      cosa i due documenti conterranno in relazione a tale normativa.
+ Rapporto con il DPS
+
+ Rapporto con il Piano di Sicurezza</pre>
+      </div>
+      <div class="question in-scope" data-status="in">
+        <pre
+          class="q-text"><mark class="hl">5. Descrivi le maggiori vulnerabilità degli switch e delle reti locali.</mark></pre>
+      </div>
+      <div class="question out-of-scope" data-status="out">
+        <div class="q-badge out-badge">Fuori programma — ADS / Merkle Hash Tree (fuori programma)</div>
+        <pre class="q-text">6.   Descrivi le proprietà della struttura dati autenticata (ADS) Merkle Hash Tree e il
+  metodo per produrre un certificato della presenza di un elemento in tale struttura e il metodo per produrre
+  un certificato della assenza di un elemento in tale struttura.
+MHT
+
+Certificazione della presenza di un elemento
+
+Certificazione della assenza di un elemento</pre>
+      </div>
+    </section>
+    <section class="exam unavailable">
+      <h2 class="exam-header">Appello del 05.02.2009 <span class="file-tag">exams/sicurezza_2009.02.05.pdf</span></h2>
+      <div class="unavailable-msg">[File non scaricabile dal sito: il server restituisce errore HTTP 403 Forbidden]
+      </div>
+    </section>
+    <section class="exam unavailable">
+      <h2 class="exam-header">Appello del 02.07.2008 <span class="file-tag">exams/sicurezza_2008.07.02.pdf</span></h2>
+      <div class="unavailable-msg">[File non scaricabile dal sito: il server restituisce errore HTTP 403 Forbidden]
+      </div>
+    </section>
+    <section class="exam unavailable">
+      <h2 class="exam-header">Appello del 31.01.2008 <span class="file-tag">exams/sicurezza_2008.01.31.pdf</span></h2>
+      <div class="unavailable-msg">[File non scaricabile dal sito: il server restituisce errore HTTP 403 Forbidden]
+      </div>
+    </section>
+    <section class="exam">
+      <h2 class="exam-header">Appello del 20.09.2007 <span class="file-tag">exams/sicurezza_2007.09.20.pdf</span></h2>
+
+      <div class="question in-scope" data-status="in">
+        <pre class="q-text"><mark class="hl">1. Rispondi alle seguenti domande sulle vulnerabilità del software.
+  1.1. Descrivi la tecnica di attacco nota come SQL injection facendo un esempio.
+ Descrizione
+
+esempio
+
+ 1.2. Input fidato e non fidato. Perché è importante distinguere tra i due casi quando si parla di vulnerabilità del
+      software?</mark></pre>
+      </div>
+      <div class="question out-of-scope" data-status="out">
+        <div class="q-badge out-badge">Fuori programma — Common Criteria (fuori programma)</div>
+        <pre class="q-text">2. Che cosa e’ il “security target” in Common Criteria?</pre>
+      </div>
+      <div class="question in-scope" data-status="in">
+        <pre class="q-text"><mark class="hl">3. Considera la rete in figura con la matrice di accesso indicata, in cui i servizi di interesse sono tre: dns, web, e
+   db. La macchina “web proxy” ha solo funzionalità di proxy web sia per richieste in ingresso che in uscita.
+
+                                                 Web proxy      firewall
+                                                                                                   A
+                           Internet                                        eth1
+                                                                                                   B
+                                                                     eth0
+
+                                                         dbms      www nameserver
+
+           A A                B              Dbms            www                  Nameserver Internet
+
+Da
+A                             -              Rich. db        -                    Rich. dns     -
+B              -                             Rich. db        -                    Rich. dns     -
+Dbms           Risp. db       Risp. db                       Risp. db             -             -
+www            -              -              Rich. db                             -             Risp. web
+Nameserver     Risp. dns      Risp. dns      -               -                                  Risp./Rich.
+                                                                                                dns
+Internet       -              -              -               Rich. web            Risp./Rich.
+                                                                                  dns
+
+Rispondi alle seguenti domande.
+ 3.1. Evidenzia sulla matrice di accesso le parti che non sono realizzabili con la rete data. Spiegane il perche’.
+
+  3.2. Che tecnica suggeriresti per realizzare le parti della matrice di accesso identificate nella domanda
+       precedente?
+
+3.3. Dai la configurazione del firewall, usando preferibilmente la sintassi di netfilter. Al posto degli indirizzi usa i
+      nomi delle macchine, al posto delle porte usa i nomi dei servizi (dbms, dns, www).</mark></pre>
+      </div>
+      <div class="question in-scope" data-status="in">
+        <pre class="q-text"><mark class="hl">4. Mandatory Access Control vs. Discretionary Access Control. Descrivi i due modelli ed evidenziane vantaggi e
+   svantaggi.</mark></pre>
+      </div>
+      <div class="question out-of-scope" data-status="out">
+        <div class="q-badge out-badge">Fuori programma — Legge 196/2003 / DPS (fuori programma)</div>
+        <pre class="q-text">5. Rispondi alle seguenti domande circa la normativa italiana in materia di sicurezza informatica.
+  5.1. Cosa sono i “requisiti minimi” introdotti dall’allegato B della 196/2003? Dai degli esempi.
+
+5.2. Che cosa e’ il Documento Programmatico di Sicurezza?
+
+ 5.3. In che rapporto sono il Documento Programmatico di Sicurezza previsto dalla legge 196/2003 e il piano di
+      sicurezza?</pre>
+      </div>
+      <div class="question in-scope" data-status="in">
+        <pre class="q-text"><mark class="hl">6. Descrivi il concetto di perfect forward secrecy e mostra un protocollo che gode di questa proprieta’.
+ Descrizione
+
+Esempio di protocollo</mark></pre>
+      </div>
+      <div class="question in-scope" data-status="in">
+        <pre
+          class="q-text"><mark class="hl">7. Radius e 802.1X, mostra il funzionamento dei due protocolli assieme.</mark></pre>
+      </div>
+      <div class="question in-scope" data-status="in">
+        <pre class="q-text"><mark class="hl">8. Rispondi alle seguenti domande sulle Public key Infrastructure
+  8.1. Descrivi il concetto di certificato.
+
+ 8.2. Descrivi il modello di PKI oligarchica (quello usato nei browser).
+
+8.3. Elenca alcune vulnerabilita’ delle PKI e del modello oligarchico.</mark></pre>
+      </div>
+    </section>
+    <section class="exam">
+      <h2 class="exam-header">Appello del 19.07.2007 <span class="file-tag">exams/sicurezza_2007.07.19.pdf</span></h2>
+
+      <div class="question in-scope" data-status="in">
+        <pre class="q-text"><mark class="hl">1. Considera il seguente codice C relativo all’eseguibile “pippo” e rispondi alle seguenti domande.
+       int main(int argc, char** argv)
+       {
+       char b[100];
+       char a[1000];
+       char* c;
+       char d[101];
+       scanf("%9999s", a);
+       if (argc &gt;= 2)
+             strncpy(b, argv[1], 1000); /*copia da argv[1] in b*/
+       c=getenv(“INPUT”);
+       strncpy(d, c, 100); /* copia da c in d */
+       …
+       }
+  1.1. Sottolinea il codice che secondo te dà luogo a vulnerabilità e descrivi schematicamente il problema.
+
+ 1.2. Supponi che un programma pluto richiami pippo, ad esempio usando la system call execve(). Pluto ottiene tre
+      stringhe X, Y, Z in input dall’utente (fonte non fidata) che passa a pippo con le seguenti modalità
+        i primi 999 caratteri di X sono passati a pippo tramite standard input, seguiti da un “\n” (a capo)
+        i primi 999 caratteri di Y sono passati a pippo come primo parametro (argv[1])
+        i primi 100000 caratteri di Z sono passati a pippo come contenuto della variabile di ambiente “INPUT”.
+              Un utente malevolo che usi il programma pluto che vulnerabilità di pippo riesce a sfruttare? Perché
+
+ 1.3. Supponi che ti venga richiesto di mettere in sicurezza il sistema ma non hai possibilità di modificare gli
+      eseguibili né di pluto né di pippo che approccio puoi usare? Descrivilo.</mark></pre>
+      </div>
+      <div class="question in-scope" data-status="in">
+        <pre class="q-text"><mark class="hl">2. Considera la rete in figura con la matrice di accesso indicata, in cui i servizi di interesse sono tre: dns, web, e
+   db.
+
+                                                      firewall
+                                                                                           A
+                                                eth0             eth1
+                              Internet
+                                                                                          B
+                                                           eth2
+
+                                                                                          proxy
+
+                                               dbms      www          nameserver
+
+           A A                B              Proxy                Dbms             www            Nameserver Internet
+
+Da
+A                             -              Rich. web            Rich. db         -              Rich. dns     -
+B              -                             Rich web             Rich. db         -              Rich. dns     -
+Proxy          Risp. web      Risp. web                           -                Rich. web      Rich. dns     Rich. web
+Dbms           Risp. db       Risp. db       -                                     Risp. db       -             -
+www            -              -              Risp. web            Rich. db                        -             Risp. web
+Nameserver     Risp. dns      Risp. dns      Risp. dns            -                -                            Risp./Rich.
+                                                                                                                dns
+Internet       -              -              Risp. web            -                Rich. web      Risp./Rich.
+                                                                                                  dns
+
+Rispondi alle seguenti domande.
+ 2.1. Evidenzia sulla matrice di accesso le parti che non sono realizzabili per mezzo del firewall.
+ 2.2. Che tecnica suggeriresti per realizzare le parti della matrice di accesso identificate nella domanda
+      precedente? Cerca di dare una soluzione che non preveda l’acquisto di ulteriori apparati.
+
+ 2.3. Per l’implementazione pensi che possa essere impiegato facilmente un firewall stateless? Perché?
+
+ 2.4. Dai la configurazione del firewall, usando preferibilmente la sintassi di netfilter delle parti sottolineate della
+      matrice di accesso. Al posto degli indirizzi usa i nomi delle macchine, al posto delle porte usa i nomi dei
+      servizi (dbms, dns, www).</mark></pre>
+      </div>
+      <div class="question in-scope" data-status="in">
+        <pre class="q-text"><mark class="hl">3. Bob, per chiedere a Charlie di effettuare una certa azione, deve dimostrare che Alice e’ d’accordo. La richiesta è
+   contenuta in un messaggio M in linguaggio naturale creato da Bob. Il protocollo usato è il seguente, dove Ka e’
+   un segreto condiviso tra Alice e Charlie.
+
+                         Alice                            Bob                            Charlie
+                          Ka                                                                 Ka
+                                 Per favore autorizza M
+                                        mess. 1
+
+                                    hash(M | Ka)
+                                        mess. 2
+
+                                                                   M, hash(M| Ka)
+                                                                          mess. 3
+
+   Se l’hash inviato in messaggio 3 e’ corretto Charlie accetta la richiesta. Rispondi alle seguenti domande
+ 3.1. Supponi che Alice voglia far credere a Charlie che Bob abbia richiesto di autorizzare il messaggio M’. Pensi
+      sia possibile? Come?
+
+ 3.2. Suggerisci un protocollo, sempre basato su chiave simmetrica, che non abbia il problema riscontrato al punto
+      precedente.
+
+ 3.3. Supponi che ci siano un gran numero di richieste che Alice autorizza facilmente (messaggi buoni) e un gran
+      numero di richieste che Alice non autorizza (messaggi cattivi). Bob vuol far credere a Charlie che Alice ha
+      autorizzato un messaggio cattivo qualsiasi. La lunghezza dell’hash è 64 bit ma per bob è possibile fare in
+
+tempi ragionevoli una ricerca su uno spazio di ricerca di 2 34 elementi. Pensi che Bob possa riuscire
+      nell’impresa? In caso affermativo che approccio potrebbe adottare?</mark></pre>
+      </div>
+      <div class="question mixed-scope" data-status="mixed">
+        <div class="sub-part sub-intro">
+          <pre
+            class="q-text"><mark class="hl">4. Rispondi alle seguenti domande circa la pianificazione della sicurezza.</mark></pre>
+        </div>
+        <div class="sub-part in-scope" data-status="in">
+          <pre
+            class="q-text"><mark class="hl">  4.1. Elenca almeno tre motivi per cui è utile pianificare la sicurezza</mark></pre>
+        </div>
+        <div class="sub-part in-scope" data-status="in">
+          <pre
+            class="q-text"><mark class="hl"> 4.2. Elenca in sintesi le parti che ritieni fondamentali in un piano di sicurezza.</mark></pre>
+        </div>
+        <div class="sub-part out-of-scope" data-status="out">
+          <div class="q-badge out-badge">Fuori programma — DPS / Legge 196/2003 (fuori programma)</div>
+          <pre class="q-text"> 4.3. In che rapporto sono il Documento Programmatico di Sicurezza previsto dalla legge 196/2003 e il piano di
+      sicurezza?</pre>
+        </div>
+      </div>
+      <div class="question in-scope" data-status="in">
+        <pre class="q-text"><mark class="hl">5. Considera i seguenti file e directory in un filesystem unix con i loro permessi. Gli utenti Pluto e Paperino
+   appartengono al gruppo Disney, mentre Pippo non appartiene a tale gruppo.
+                      Permessi         Utente           Gruppo         Path
+                      d r-x r-x r-x    Root             Root           /
+                      - rw- r-- ---    Pippo            Disney         /file1
+
+d r-x rwx r-x     Paperino          Disney           /repository
+                         - r-- rw- rw-     Paperino          Disney           /repository/file2
+                         - --- --- r--     Pluto             Disney           /repository/file3
+Supponendo i permessi immutabili, esprimi con una matrice di accesso su S={Pippo, Pluto, Paperino}, O={file1,
+file2, file3, repository} lo stato del sistema. I diritti da indicare nella matrice sono: per i file Rfile={R (read), W
+(write), D (cancella il file), N (rinomina)}, per la directory Rdir={L (lista della directory), C (creazione di un nuovo
+file nella directory)}.
+                         File1                    File2                    File3                    repository
+Pippo
+Pluto
+Paperino</mark></pre>
+      </div>
+      <div class="question out-of-scope" data-status="out">
+        <div class="q-badge out-badge">Fuori programma — SELinux (fuori programma)</div>
+        <pre class="q-text">6. Cosa è SELinux? in che senso è considerato “più sicuro” di Linux?</pre>
+      </div>
+      <div class="question out-of-scope" data-status="out">
+        <div class="q-badge out-badge">Fuori programma — Common Criteria EAL (fuori programma)</div>
+        <pre class="q-text">7. Se leggi su un data sheet che un prodotto è certificato Common Criteria “eal 4”, pensi che questa informazione
+   sia sufficiente per valutare il suo livello di sicurezza? Quali ulteriori indagini suggeriresti? Illustra brevemente il
+   concetto di “livello di garanzia” in Common Criteria rispetto a questo problema.</pre>
+      </div>
+      <div class="question in-scope" data-status="in">
+        <pre class="q-text"><mark class="hl">8. Considera la seguente matrice di accesso. S={u1, u2, u3, u4, u5}, O={f1, f2, f3, f4, f5 }, R={r, w, x, g} (read,
+   write, execution, grant con attenuazione del privilegio, cioè non si può cedere diritti che non si hanno).
+
+                        f1       f2      f3      f4
+                u1      r        r       g
+                u2      w        w                            Rispondi alle seguenti domande.
+                u3               r       wg      r
+                u4                       r       w
+
+8.1. La politica mostrata è MAC, DAC o altro? motiva la risposta.
+ mac       dac      altro
+Motivazione:
+
+ 8.2. Pensi sia possibile per u1 comunicare informazioni a u4 eventualmente con la collaborazione di altri
+      utenti? in che modo?
+
+ 8.3. Una “comunità” è un insieme di soggetti tali che ciascuna coppia di soggetti di una comunità può scambiare
+      informazioni (anche indirettamente) in entrambi i versi. Quali comunità nascono dalla matrice di accesso
+      mostrata nel caso in cui nessuno applichi il diritto di grant?.
+
+ 8.4. Quali comunità nascono dalla matrice di accesso mostrata nel caso in cui si possa applicare il dirtto di grant?.
+
+ 8.5. Se i diritti di u3 su f3 fossero “rwg” quali comunità nascerebbero dall’applicazione di grant?.</mark></pre>
+      </div>
+    </section>
+    <section class="exam unavailable">
+      <h2 class="exam-header">Appello del 20.02.2007 <span class="file-tag">exams/sicurezza_2007.02.20.pdf</span></h2>
+      <div class="unavailable-msg">[File non scaricabile dal sito: il server restituisce errore HTTP 403 Forbidden]
+      </div>
+    </section>
+  </div>
+
+  <script>
+    function setFilter(mode, btn) {
+      document.body.classList.remove('filter-in', 'filter-out');
+      if (mode === 'in') document.body.classList.add('filter-in');
+      if (mode === 'out') document.body.classList.add('filter-out');
+      document.querySelectorAll('.controls .btn:not(.btn-print)').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+    }
+  </script>
+</body>
+
+</html>
