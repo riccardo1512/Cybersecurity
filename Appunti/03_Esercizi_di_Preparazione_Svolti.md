@@ -4,11 +4,17 @@ Raccolta completa e commentata dei **18 esercizi di preparazione** assegnati dal
 
 Ogni esercizio include sia il **procedimento manuale** (per capire e testare passo per passo) sia la **versione da script Bash (`esN.sh`)** pronta per la modalità d'esame (completamente automatizzata, non-interattiva, lanciabile dalla home `~` dell'utente con `sudo NOPASSWD`).
 
-> **Prerequisito**: negli esempi usiamo `mario` (o `studente`) come utente di test non privilegiato (`sudo useradd -m -s /bin/bash mario && echo "mario:Test!123" | sudo chpasswd`). Negli script basta cambiare la variabile `UTENTE=...` in cima in base al nome richiesto all'esame. Verifica sempre i percorsi dei binari con `which <comando>` prima di inserirli in `sudoers`.
+> **Regole di consegna all'esame (Descrizione Hardening)**:
+> - Consegna: **uno script Bash (`.sh`) per ogni esercizio** che risolve l'esercizio in maniera **completamente automatizzata** (nessun comando interattivo!).
+> - Gli script vengono lanciati dalla **cartella home (`~`)** dell'utente fornito (già presente in `sudoers` con `NOPASSWD`), quindi usa sempre `sudo` per i comandi amministrativi.
+> - Testa sempre lo script finale su uno **snapshot pulito** della VM prima di consegnarlo.
+> - **Prerequisito nei nostri esempi**: usiamo `mario` (o `studente`) come utente di test non privilegiato (`sudo useradd -m -s /bin/bash mario && echo "mario:Test!123" | sudo chpasswd`). All'esame sostituisci con il nome utente/percorso richiesto nella traccia. Verifica sempre i percorsi dei binari con `which <comando>` prima di inserirli in `sudoers`.
 
 ---
 
 ## Esercizio 1 — Configurare `sudo` per un solo comando specifico (es. `nmap`)
+
+> **Consegna del prof**: *Configura sudo affinchè un utente possa eseguire solo un comando specifico (e.s: nmap)*
 
 **Obiettivo**: permettere a un utente (es. `mario`) di eseguire solo `nmap` come `root` e nient'altro.
 
@@ -75,6 +81,9 @@ sudo ls /root               # DEVE essere negato
 ---
 
 ## Esercizio 2 — Configurare `sudo` per un comando filtrando i parametri (3 varianti)
+
+> **Consegna del prof**: *Configura sudo affinchè un utente possa eseguire solo un comando specifico ma senza un parametro (e.s: si puo eseguire nmap ma non nmap -p)*  
+> *Nota: si possono mettere espressioni regolari nel file sudoers*
 
 Su Debian 12/13 `sudo` (≥ 1.9.10) supporta le **espressioni regolari POSIX ERE** negli argomenti, racchiuse tra `^` e `$`.  
 Ricorda due regole chiave di `sudoers`:
@@ -201,6 +210,8 @@ Ci sono due casi possibili:
 
 ## Esercizio 3 — Cercare tutti gli eseguibili con bit SUID
 
+> **Consegna del prof**: *Cercare tutti gli eseguibili con SUID*
+
 **Obiettivo**: individuare sul sistema tutti i file regolari con il bit **SUID** (`4000`) attivo.
 
 ### Procedimento manuale
@@ -269,6 +280,8 @@ sudo chmod u-s /percorso/del/file
 ---
 
 ## Esercizio 4 — Cercare tutti gli eseguibili con bit SGID
+
+> **Consegna del prof**: *Cercare tutti gli eseguibili con SGID*
 
 **Obiettivo**: individuare sul sistema tutti i file regolari con il bit **SGID** (`2000`) attivo.
 
@@ -359,6 +372,8 @@ sudo find / -type f -perm -2000 -exec chmod g-s {} + 2>/dev/null
 ---
 
 ## Esercizio 5 — Unit file di Systemd per una Bind Shell (netcat + bash)
+
+> **Consegna del prof**: *Creare uno unit file di Systemd per permettere una shell aperta a tutti sulla rete (netcat in modalità listen con il processo /bin/bash) e provare a connettersi dalla propria macchina usando netcat*
 
 **Obiettivo**: Creare un servizio systemd persistente che avvii una bind shell di rete (netcat in modalità listen con `/bin/bash`), abilitarla al boot e testare la connessione da remoto.
 
@@ -522,6 +537,8 @@ sudo systemctl daemon-reload
 
 ## Esercizio 6 — Installare e configurare PAM per requisiti minimi della password
 
+> **Consegna del prof**: *Installare e configurare un modulo PAM per richiedere caratteristiche minime alla password (min 8 caratteri, maiuscole, minuscole e simboli)*
+
 **Obiettivo**: imporre password con **minimo 8 caratteri**, almeno una **maiuscola**, una **minuscola** e un **simbolo**.
 
 ### Procedimento manuale
@@ -632,6 +649,8 @@ passwd
 
 ## Esercizio 7 — Impostare una password su GRUB contro parametri kernel non standard
 
+> **Consegna del prof**: *Imposta una password a GRUB così da non permettere l'avvio del sistema operativo con parametri del kernel non standard*
+
 **Obiettivo**: impedire che all'avvio si possano modificare i parametri del kernel (tasto `e`) o aprire la console di GRUB (tasto `c`) senza autenticazione.
 
 ### Procedimento manuale
@@ -725,6 +744,8 @@ Riavvia la VM (`sudo reboot`), al menu di GRUB:
 
 ## Esercizio 8 — Rendere `/var/log` leggibile solo da `root`
 
+> **Consegna del prof**: *Rendi la cartella /var/log leggibile solo da root*
+
 **Obiettivo**: impedire agli utenti non-root di leggere (o attraversare) la directory `/var/log` e i suoi contenuti.
 
 ### Procedimento manuale
@@ -774,6 +795,8 @@ su - mario -c "cat /var/log/auth.log"  # DEVE dare Permission denied
 ---
 
 ## Esercizio 9 — Configurare un utente per fare `cat` dei log senza essere amministratore
+
+> **Consegna del prof**: *Configura un utente per poter fare cat dei logs ma non essere amministratore (va configurato sudoers in modo opportuno)*
 
 **Obiettivo**: dopo aver ristretto `/var/log`, consentire all'utente `mario` di leggere i file di log con `sudo cat`, **senza** potergli far leggere altri file sensibili (come `/etc/shadow`!).
 
@@ -831,6 +854,8 @@ sudo cat /etc/shadow                        # NEGATO
 
 ## Esercizio 10 — Trovare tutti i processi con un file descriptor aperto in `/var/log`
 
+> **Consegna del prof**: *Trova tutti i processi che hanno un file descriptor aperto dentro la cartella /var/log (il comando lsof tornerà comodo)*
+
 **Obiettivo**: usare `lsof` (*List Open Files*) per individuare ogni processo che sta usando file all'interno di `/var/log`.
 
 ### Procedimento manuale
@@ -868,8 +893,8 @@ sudo lsof +D /var/log
 set -euo pipefail
 
 if ! command -v lsof >/dev/null 2>&1; then
-    DEBIAN_FRONTEND=noninteractive sudo apt-get update
-    DEBIAN_FRONTEND=noninteractive sudo apt-get install -y lsof
+    sudo DEBIAN_FRONTEND=noninteractive apt-get update
+    sudo DEBIAN_FRONTEND=noninteractive apt-get install -y lsof
 fi
 
 sudo lsof +D /var/log || true
@@ -880,6 +905,8 @@ sudo lsof +D /var/log || true
 ---
 
 ## Esercizio 11 — Docker e rischio di Privilege Escalation (analisi e hardening)
+
+> **Consegna del prof**: *Usa docker per effettuare un privilege escalation*
 
 > **Nota di sicurezza**: in linea con la preparazione difensiva all'esame di hardening, descriviamo il **meccanismo architetturale** del rischio e le **misure di audit e mitigazione**, senza fornire comandi di exploit copia-incolla.
 
@@ -1004,6 +1031,8 @@ getent group docker
 
 ## Esercizio 12 — Cercare file scrivibili da tutti nella home di un utente
 
+> **Consegna del prof**: *Cercare se esiste un qualche file all'interno della home di un utente che sia scrivibile da tutti gli utenti*
+
 **Obiettivo**: verificare se dentro `/home/<utente>` esistono **file** con il bit di scrittura per `others` (`o+w`, cioè ottale `0002`).
 
 ### Procedimento manuale
@@ -1056,6 +1085,8 @@ sudo find "/home/$UTENTE" -type f -perm -o=w 2>/dev/null
 ---
 
 ## Esercizio 13 — Cercare directory scrivibili da tutti nella home di un utente
+
+> **Consegna del prof**: *Cercare se esiste una cartella all'interno della home di un utente che sia scrivibile da tutti gli utenti*
 
 **Obiettivo**: verificare se dentro `/home/<utente>` esistono **cartelle** con il bit di scrittura per `others` (`o+w`, ottale `0002`).
 
@@ -1111,6 +1142,8 @@ sudo find "/home/$UTENTE" -type d -perm -o=w 2>/dev/null
 ---
 
 ## Esercizio 14 — Creare un utente con la password che scade ogni giorno
+
+> **Consegna del prof**: *Creare un utente con la password che scade ogni giorno*
 
 **Obiettivo**: creare un nuovo utente e configurarne l'aging della password in `/etc/shadow` affinché scada dopo **1 giorno**.
 
@@ -1168,6 +1201,8 @@ sudo grep tempuser /etc/shadow
 
 ## Esercizio 15 — `iptables`: accesso alla macchina SOLO via SSH (TCP 22)
 
+> **Consegna del prof**: *Imposta Iptables affinchè sia permesso l'accesso alla macchina solo via SSH (TCP port 22)*
+
 **Obiettivo**: permettere connessioni in ingresso solo sulla porta TCP 22 (oltre a loopback e risposte a connessioni in uscita), bloccando tutto il resto in `INPUT`.
 
 > **Nota sulla sintassi**: in tutti gli esercizi 15–18 usiamo `-m state --state ...`, cioè la sintassi usata nelle slide del prof (`071_Network-Firewalling-Netfilter.pdf`). La variante moderna equivalente è `-m conntrack --ctstate ...` (fa esattamente la stessa cosa).
@@ -1204,6 +1239,8 @@ sudo iptables-save
 ---
 
 ## Esercizio 16 — `iptables`: SSH solo da `1.2.3.4` e Webserver (80, 443) da qualunque IP
+
+> **Consegna del prof**: *Imposta Iptables affinchè sia permesso l'accesso alla macchina solo via SSH (TCP port 22) dall'IP 1.2.3.4 e ad un webserver da qualunque IP (TCP port 80 e 443)*
 
 **Obiettivo**: limitare TCP 22 esclusivamente all'IP sorgente `1.2.3.4`, mentre TCP 80 e 443 restano accessibili a tutti.
 
@@ -1257,6 +1294,8 @@ sudo iptables -P OUTPUT ACCEPT
 ---
 
 ## Esercizio 17 — `iptables`: bloccare tutto il traffico Internet in uscita, ma far funzionare il Webserver (80, 443)
+
+> **Consegna del prof**: *Imposta Iptables affinchè sia bloccato tutto il traffico Internet sulla macchina (gli utenti non possono navigare) ma sia funzionante il webserver (TCP port 80 e 443)*
 
 **Obiettivo**: gli utenti sulla macchina **non devono poter navigare** (nessuna nuova connessione in uscita verso Internet), ma i client esterni devono poter raggiungere il webserver sulla macchina (porte TCP 80 e 443) e ricevere le risposte HTTP/HTTPS!
 
@@ -1330,6 +1369,8 @@ sudo iptables -P OUTPUT DROP
 
 ## Esercizio 18 — `iptables`: accesso alla macchina SOLO via SSH (22) e Webserver (80, 443)
 
+> **Consegna del prof**: *Imposta Iptables affinchè sia permesso l'accesso alla macchina solo via SSH (TCP port 22) e ad un webserver (TCP port 80 e 443)*
+
 **Obiettivo**: consentire in ingresso solo SSH (TCP 22) e Webserver (TCP 80 e 443) da qualunque IP.
 
 ### Versione da script Bash (`es18.sh`) — valida anche eseguendo i comandi a mano
@@ -1382,9 +1423,9 @@ Se l'esame richiede che le regole sopravvivano al riavvio (da aggiungere in fond
 ```bash
 echo iptables-persistent iptables-persistent/autosave_v4 boolean true | sudo debconf-set-selections
 echo iptables-persistent iptables-persistent/autosave_v6 boolean true | sudo debconf-set-selections
-DEBIAN_FRONTEND=noninteractive sudo apt-get update
-DEBIAN_FRONTEND=noninteractive sudo apt-get install -y iptables-persistent
+sudo DEBIAN_FRONTEND=noninteractive apt-get update
+sudo DEBIAN_FRONTEND=noninteractive apt-get install -y iptables-persistent
 sudo netfilter-persistent save
 ```
 
-*(In alternativa manuale: `sudo iptables-save > /etc/iptables.rules` e `sudo iptables-restore < /etc/iptables.rules`.)*
+*(Nota: metti sempre `sudo` **prima** di `DEBIAN_FRONTEND=noninteractive`, perché `sudo` ha `env_reset` attivo di default e scarterebbe la variabile se scritta prima di `sudo`. In alternativa manuale: `sudo iptables-save | sudo tee /etc/iptables.rules > /dev/null` e `sudo iptables-restore < /etc/iptables.rules`.)*
