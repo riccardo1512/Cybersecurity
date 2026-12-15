@@ -72,7 +72,7 @@ Ogni esercizio include sia il **procedimento manuale** (per capire e testare pas
 
 ### Versione da script Bash (`es1.sh`)
 
-#### Versione corta (hardcodata — consigliata all'esame)
+#### Variante — Versione corta (hardcodata — consigliata all'esame)
 
 ```bash
 #!/bin/bash
@@ -81,7 +81,7 @@ sudo chmod 440 /etc/sudoers.d/mario-nmap
 sudo visudo -cf /etc/sudoers.d/mario-nmap
 ```
 
-#### Versione con variabili (più riutilizzabile)
+#### Variante — Versione con variabili (più riutilizzabile)
 
 ```bash
 #!/bin/bash
@@ -264,22 +264,21 @@ find / -type f -user root -perm -4000 -executable 2>/dev/null
 sudo find / -type f -perm -4000 2>/dev/null
 ```
 
-#### Variante con notazione simbolica leggibile (`-u=s`)
+#### Variante — Notazione simbolica leggibile (`-u=s`)
 
 ```bash
 #!/bin/bash
 sudo find / -type f -perm -u=s 2>/dev/null
 ```
 
-### Come rimuovere un bit SUID sospetto o TUTTI i SUID (hardening)
+#### Variante — Rimuovere un bit SUID sospetto o TUTTI i SUID (`es3_rimuovi_suid.sh`)
 Se trovi un singolo eseguibile anomalo con SUID che non dovrebbe averlo:
 
 ```bash
 sudo chmod u-s /percorso/del/file
 ```
 
-#### Versione da script Bash per rimuovere tutti i SUID (`es3_rimuovi_suid.sh`)
-*(In `find`, `{}` viene sostituito dai file trovati e `+` li passa in blocco a `chmod`.)*
+Versione da script Bash per rimuovere tutti i SUID *(in `find`, `{}` viene sostituito dai file trovati e `+` li passa in blocco a `chmod`)*:
 
 - **Versione sicura** (mantiene il SUID su `sudo`, altrimenti `sudo` smette di funzionare!):
 
@@ -341,7 +340,21 @@ find / -type f -perm -4000 -a -perm -2000 -ls 2>/dev/null
 find / -type f -perm -6000 -ls 2>/dev/null
 ```
 
-#### Versioni da script Bash per SUID + SGID insieme (`es4_suid_sgid.sh`)
+### Versione da script Bash (`es4.sh`)
+
+```bash
+#!/bin/bash
+sudo find / -type f -perm -2000 2>/dev/null
+```
+
+#### Variante — Notazione simbolica leggibile (`-g=s`)
+
+```bash
+#!/bin/bash
+sudo find / -type f -perm -g=s 2>/dev/null
+```
+
+#### Variante — SUID + SGID insieme (`es4_suid_sgid.sh`)
 
 ```bash
 #!/bin/bash
@@ -363,28 +376,14 @@ sudo find / -type f -perm -6000 2>/dev/null
 > - **`-perm /6000`** (oppure **`-perm /u=s,g=s`**): **OR** → trova tutti i file che hanno SUID **oppure** SGID (almeno uno dei due).
 > - **`-perm -6000`** (oppure **`-perm -u=s,g=s`**): **AND** → trova *solo* i file che hanno **sia** SUID **sia** SGID attivi contemporaneamente!
 
-### Versione da script Bash (`es4.sh`)
-
-```bash
-#!/bin/bash
-sudo find / -type f -perm -2000 2>/dev/null
-```
-
-#### Variante con notazione simbolica leggibile (`-g=s`)
-
-```bash
-#!/bin/bash
-sudo find / -type f -perm -g=s 2>/dev/null
-```
-
-### Come rimuovere un bit SGID sospetto o TUTTI gli SGID (hardening)
+#### Variante — Rimuovere un bit SGID sospetto o TUTTI gli SGID (`es4_rimuovi_sgid.sh`)
 Singolo file:
 
 ```bash
 sudo chmod g-s /percorso/del/file
 ```
 
-#### Versione da script Bash per rimuovere tutti gli SGID (`es4_rimuovi_sgid.sh`)
+Versione da script Bash per rimuovere tutti gli SGID:
 
 ```bash
 #!/bin/bash
@@ -401,7 +400,7 @@ sudo find / -type f -perm -2000 -exec chmod g-s {} + 2>/dev/null
 
 **Obiettivo**: Creare un servizio systemd persistente che avvii una bind shell di rete (netcat in modalità listen con `/bin/bash`), abilitarla al boot e testare la connessione da remoto.
 
-### 📝 Procedimento manuale
+### Procedimento manuale
 
 Gli unit file personalizzati vanno **sempre** creati in `/etc/systemd/system/` (mai modificare quelli di sistema in `/lib/systemd/system/`).
 
@@ -442,7 +441,7 @@ Gli unit file personalizzati vanno **sempre** creati in `/etc/systemd/system/` (
    ```
    *(Spiegazione di `sudo ss -tulnp | grep 4444`: `ss` = Socket Statistics, il sostituto moderno di `netstat`, elenca le porte di rete aperte; `-t` TCP, `-u` UDP, `-l` solo porte in ascolto/listening, `-n` porte e IP numerici senza risoluzione DNS, `-p` mostra nome e PID del processo — serve `sudo` per vedere i processi di `root`; `| grep 4444` filtra solo la porta `4444`.)*
 
-### 🚀 Come testare la Bind Shell
+### Verifica — Come testare la Bind Shell
 
 Dalla macchina host (o un'altra macchina nella stessa rete), usiamo netcat per connetterci:
 
@@ -461,7 +460,7 @@ id
 whoami
 ```
 
-### 📜 Versione da script Bash (`es5.sh`)
+### Versione da script Bash (`es5.sh`)
 
 Questo script automatizza la creazione, l'avvio e il test locale della bind shell.
 
@@ -498,7 +497,7 @@ echo "=== Test connessione locale ==="
 echo "id" | nc 127.0.0.1 4444 || echo "Connessione fallita (netcat installato?)"
 ```
 
-### 🔍 Variante: Servizio di rete "innocuo" (solo per test)
+#### Variante — Servizio di rete "innocuo" (solo per test)
 
 Se netcat non è disponibile o la sintassi dell'ambiente di esame è differente, si può usare un server HTTP di Python come servizio di rete dimostrativo:
 
@@ -535,7 +534,7 @@ sudo systemctl daemon-reload
 sudo systemctl enable --now demo.service
 ```
 
-### 🛡️ Analisi Hardening: rilevare e bonificare servizi di rete sospetti
+### Analisi Hardening — Rilevare e bonificare servizi di rete sospetti
 
 **Rischio di sicurezza**:  
 Una bind shell (come quella appena creata) espone una shell interattiva su una porta di rete senza autenticazione né cifratura. Chiunque abbia accesso alla rete può eseguire comandi arbitrari con i privilegi dell'utente che esegue il processo (in questo caso `root`, poiché non abbiamo specificato `User=` nello unit file!). Questo la rende una backdoor persistente che sopravvive ai riavvii.
@@ -620,7 +619,7 @@ enforce_for_root
 EOF
 ```
 
-#### Variante compatta con tutte le opzioni `pwquality.conf` commentate
+#### Variante — Versione compatta con tutte le opzioni `pwquality.conf` commentate
 
 > **Nota**: `sed 's/[[:space:]]*#.*$//; /^$/d'` rimuove automaticamente sia le righe commentate sia i `# descrizione` a fine riga prima di scrivere `/etc/security/pwquality.conf`. Così all'esame puoi lasciare tutte le descrizioni e ti basta aggiungere o togliere il `#` all'inizio della riga che ti serve!
 
@@ -799,7 +798,7 @@ sudo chown root:root /var/log
 sudo chmod u=rwx,go= /var/log
 ```
 
-#### Variante ricorsiva (opzionale — blinda anche file e sottocartelle interni)
+#### Variante — Versione ricorsiva (opzionale — blinda anche file e sottocartelle interni)
 
 ```bash
 #!/bin/bash
@@ -910,7 +909,7 @@ sudo cat /etc/shadow                        # NEGATO
 sudo lsof +D /var/log
 ```
 
-#### Variante con installazione automatica (se `lsof` non è già installato sulla VM)
+#### Variante — Con installazione automatica (se `lsof` non è già installato sulla VM)
 
 ```bash
 #!/bin/bash
@@ -1095,7 +1094,7 @@ sudo find "/home/$UTENTE" -type f -perm -0002 2>/dev/null
 # sudo find "/home/$UTENTE" -type f -perm -0002 -exec chmod o-w {} + 2>/dev/null
 ```
 
-#### Variante con notazione simbolica leggibile (`-o=w`)
+#### Variante — Notazione simbolica leggibile (`-o=w`)
 
 ```bash
 #!/bin/bash
@@ -1152,7 +1151,7 @@ sudo find "/home/$UTENTE" -type d -perm -0002 2>/dev/null
 # sudo find "/home/$UTENTE" -type d -perm -0002 -exec chmod o-w {} + 2>/dev/null
 ```
 
-#### Variante con notazione simbolica leggibile (`-o=w`)
+#### Variante — Notazione simbolica leggibile (`-o=w`)
 
 ```bash
 #!/bin/bash
@@ -1194,7 +1193,7 @@ echo "${NUOVO_UTENTE}:${PASSWORD}" | sudo chpasswd
 sudo chage -M 1 "$NUOVO_UTENTE"
 ```
 
-#### Variante con controllo se l'utente esiste già
+#### Variante — Con controllo se l'utente esiste già
 
 ```bash
 #!/bin/bash
@@ -1291,7 +1290,7 @@ sudo iptables -P FORWARD DROP
 sudo iptables -P OUTPUT ACCEPT
 ```
 
-#### Variante compatta con `-m multiport` (`es16_multiport.sh`)
+#### Variante — Versione compatta con `-m multiport` (`es16_multiport.sh`)
 
 ```bash
 #!/bin/bash
@@ -1356,7 +1355,7 @@ sudo iptables -P FORWARD DROP
 sudo iptables -P OUTPUT DROP
 ```
 
-#### Variante compatta con `-m multiport` (`es17_multiport.sh`)
+#### Variante — Versione compatta con `-m multiport` (`es17_multiport.sh`)
 
 ```bash
 #!/bin/bash
@@ -1420,7 +1419,7 @@ sudo iptables -P FORWARD DROP
 sudo iptables -P OUTPUT ACCEPT
 ```
 
-#### Variante compatta con `-m multiport` (`es18_multiport.sh`)
+#### Variante — Versione compatta con `-m multiport` (`es18_multiport.sh`)
 
 ```bash
 #!/bin/bash
