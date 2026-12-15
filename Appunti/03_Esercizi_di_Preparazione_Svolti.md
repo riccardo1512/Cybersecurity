@@ -93,6 +93,24 @@ sudo chmod 440 /etc/sudoers.d/$UTENTE-nmap
 sudo visudo -cf /etc/sudoers.d/$UTENTE-nmap
 ```
 
+#### Variante — Con `NOPASSWD:` su un singolo comando (senza chiedere la password)
+
+```bash
+#!/bin/bash
+echo "mario ALL=(root) NOPASSWD: /usr/bin/nmap" | sudo tee /etc/sudoers.d/mario-nmap
+sudo chmod 440 /etc/sudoers.d/mario-nmap
+sudo visudo -cf /etc/sudoers.d/mario-nmap
+```
+
+#### Variante — Con `NOPASSWD:` su TUTTI i comandi (configurazione dell'utente d'esame)
+
+```bash
+#!/bin/bash
+echo "studente ALL=(ALL:ALL) NOPASSWD: ALL" | sudo tee /etc/sudoers.d/studente-nopasswd
+sudo chmod 440 /etc/sudoers.d/studente-nopasswd
+sudo visudo -cf /etc/sudoers.d/studente-nopasswd
+```
+
 ### Verifica
 
 ```bash

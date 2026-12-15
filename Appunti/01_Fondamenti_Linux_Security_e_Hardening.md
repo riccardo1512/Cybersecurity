@@ -535,10 +535,15 @@ sudo gpasswd -d mario sudo             # rimuove mario dal gruppo sudo
 In alternativa (o per abilitare `NOPASSWD`), crea un file dedicato in `/etc/sudoers.d/`:
 
 ```bash
-echo "mario ALL=(ALL:ALL) NOPASSWD: ALL" | sudo tee /etc/sudoers.d/mario > /dev/null
-sudo chmod 440 /etc/sudoers.d/mario
-sudo visudo -cf /etc/sudoers.d/mario
+echo "mario ALL=(ALL:ALL) NOPASSWD: ALL" | sudo tee /etc/sudoers.d/mario-nopasswd
+sudo chmod 440 /etc/sudoers.d/mario-nopasswd
+sudo visudo -cf /etc/sudoers.d/mario-nopasswd
 ```
+
+> **Come funziona `NOPASSWD:`**: è un'opzione che si scrive subito prima dell'elenco dei comandi e dice a `sudo` di **non chiedere la password** quando l'utente lancia quel comando (fondamentale per far girare script automatizzati con `sudo` senza bloccarsi sul prompt password).
+> - Su **tutti i comandi**: `studente ALL=(ALL:ALL) NOPASSWD: ALL` (è così che il prof configura l'utente della VM d'esame).
+> - Su **un singolo comando**: `mario ALL=(root) NOPASSWD: /usr/bin/nmap`.
+> - Siccome `/etc/sudoers.d/*` viene incluso **alla fine** di `/etc/sudoers` (e in `sudoers` vince l'ultima regola), una regola `NOPASSWD:` lì dentro sovrascrive automaticamente `%sudo ALL=(ALL:ALL) ALL`. Verifica con `sudo -l -U <utente>`.
 
 #### 2) Configurare `sudo` solo per comandi specifici (minimo privilegio)
 > **Attenzione**: l'utente **NON** deve appartenere al gruppo `sudo` (controlla con `groups mario`), altrimenti eredita i privilegi completi di `%sudo`!
