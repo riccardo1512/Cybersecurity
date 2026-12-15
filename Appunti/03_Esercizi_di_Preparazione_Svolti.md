@@ -12,6 +12,30 @@ Ogni esercizio include sia il **procedimento manuale** (per capire e testare pas
 
 ---
 
+## Indice
+
+1. [Esercizio 1 — Configurare `sudo` per un solo comando specifico (es. `nmap`)](#esercizio-1--configurare-sudo-per-un-solo-comando-specifico-es-nmap)
+2. [Esercizio 2 — Configurare `sudo` per un comando filtrando i parametri (3 varianti)](#esercizio-2--configurare-sudo-per-un-comando-filtrando-i-parametri-3-varianti)
+3. [Esercizio 3 — Cercare tutti gli eseguibili con bit SUID](#esercizio-3--cercare-tutti-gli-eseguibili-con-bit-suid)
+4. [Esercizio 4 — Cercare tutti gli eseguibili con bit SGID](#esercizio-4--cercare-tutti-gli-eseguibili-con-bit-sgid)
+5. [Esercizio 5 — Unit file di Systemd per una Bind Shell (netcat + bash)](#esercizio-5--unit-file-di-systemd-per-una-bind-shell-netcat--bash)
+6. [Esercizio 6 — Installare e configurare PAM per requisiti minimi della password](#esercizio-6--installare-e-configurare-pam-per-requisiti-minimi-della-password)
+7. [Esercizio 7 — Impostare una password su GRUB contro parametri kernel non standard](#esercizio-7--impostare-una-password-su-grub-contro-parametri-kernel-non-standard)
+8. [Esercizio 8 — Rendere `/var/log` leggibile solo da `root`](#esercizio-8--rendere-varlog-leggibile-solo-da-root)
+9. [Esercizio 9 — Configurare un utente per fare `cat` dei log senza essere amministratore](#esercizio-9--configurare-un-utente-per-fare-cat-dei-log-senza-essere-amministratore)
+10. [Esercizio 10 — Trovare tutti i processi con un file descriptor aperto in `/var/log`](#esercizio-10--trovare-tutti-i-processi-con-un-file-descriptor-aperto-in-varlog)
+11. [Esercizio 11 — Docker e rischio di Privilege Escalation (analisi e hardening)](#esercizio-11--docker-e-rischio-di-privilege-escalation-analisi-e-hardening)
+12. [Esercizio 12 — Cercare file scrivibili da tutti nella home di un utente](#esercizio-12--cercare-file-scrivibili-da-tutti-nella-home-di-un-utente)
+13. [Esercizio 13 — Cercare directory scrivibili da tutti nella home di un utente](#esercizio-13--cercare-directory-scrivibili-da-tutti-nella-home-di-un-utente)
+14. [Esercizio 14 — Creare un utente con la password che scade ogni giorno](#esercizio-14--creare-un-utente-con-la-password-che-scade-ogni-giorno)
+15. [Esercizio 15 — `iptables`: accesso alla macchina SOLO via SSH (TCP 22)](#esercizio-15--iptables-accesso-alla-macchina-solo-via-ssh-tcp-22)
+16. [Esercizio 16 — `iptables`: SSH solo da `1.2.3.4` e Webserver (80, 443) da qualunque IP](#esercizio-16--iptables-ssh-solo-da-1234-e-webserver-80-443-da-qualunque-ip)
+17. [Esercizio 17 — `iptables`: bloccare tutto il traffico Internet in uscita, ma far funzionare il Webserver (80, 443)](#esercizio-17--iptables-bloccare-tutto-il-traffico-internet-in-uscita-ma-far-funzionare-il-webserver-80-443)
+18. [Esercizio 18 — `iptables`: accesso alla macchina SOLO via SSH (22) e Webserver (80, 443)](#esercizio-18--iptables-accesso-alla-macchina-solo-via-ssh-22-e-webserver-80-443)
+    - [Persistenza automatica da script per gli esercizi 15–18](#persistenza-automatica-da-script-per-gli-esercizi-1518)
+
+---
+
 ## Esercizio 1 — Configurare `sudo` per un solo comando specifico (es. `nmap`)
 
 > **Consegna del prof**: *Configura sudo affinchè un utente possa eseguire solo un comando specifico (e.s: nmap)*
