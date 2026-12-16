@@ -812,6 +812,14 @@ Su Debian 13, il comando `iptables` utilizza come backend moderno **`iptables-nf
                         [Pacchetto in uscita su rete]
 ```
 
+**Flusso semplice (slide `071`):**
+
+![Flusso semplice Netfilter](./img/netfilter_flow_semplice.png)
+
+**Flusso completo Netfilter con tabelle `raw`, `mangle`, `nat`, `filter` (slide `071`):**
+
+![Flusso completo Netfilter](./img/netfilter_flow_completo.png)
+
 - **`INPUT`**: traffico destinato alla macchina stessa (es. qualcuno si connette al nostro server SSH o webserver).
 - **`OUTPUT`**: traffico generato dalla macchina stessa (es. un utente sulla macchina naviga su Internet, oppure il webserver invia la risposta HTTP al client).
 - **`FORWARD`**: traffico che *attraversa* la macchina (quando fa da router/firewall tra più interfacce di rete, es. DMZ/Intranet).
@@ -911,7 +919,9 @@ Bisogna distinguere **due cose**:
 ### 11.5 Pattern Classici dalle Slide (Host, DMZ, Transparent Proxy — pronti come script Bash)
 
 #### A. Configurazione base di un host (slide `071`)
-Blocca tutto in ingresso tranne le risposte alle connessioni iniziate dall'host stesso (e loopback):
+Blocca tutto in ingresso tranne le risposte alle connessioni iniziate dall'host stesso (e loopback). *(Architettura classica intranet/host protetto da Internet, slide `080`)*:
+
+![Architettura firewall base e intranet](./img/firewall_base_intranet.png)
 
 ```bash
 #!/bin/bash
@@ -934,7 +944,12 @@ sudo iptables -P OUTPUT ACCEPT
 *(Nota: la variante moderna equivalente usa `-m conntrack --ctstate ESTABLISHED,RELATED` al posto di `-m state --state RELATED,ESTABLISHED`.)*
 
 #### B. Firewall con DMZ (slide `071` e `080`)
-Scenario con 3 interfacce sul firewall: `eth0` = Intranet, `eth1` = DMZ, `eth2` = Internet.  
+Scenario con 3 interfacce sul firewall: `eth0` = Intranet, `eth1` = DMZ, `eth2` = Internet.
+
+![Architettura Firewall con DMZ](./img/firewall_dmz_architettura.png)
+
+![Matrice di policy Intranet e DMZ](./img/firewall_dmz_policy.png)
+
 Policy dalla matrice delle slide:
 - Intranet (`eth0`) → DMZ (`eth1`): permesso (`NEW`)
 - Intranet (`eth0`) → Internet (`eth2`): permesso (`NEW`)
@@ -961,7 +976,14 @@ sudo iptables -P FORWARD DROP
 *(Per restringere Internet → DMZ solo al webserver 80/443, sostituisci la riga `eth2 -> eth1` con due righe che aggiungono `-p tcp --dport 80` e `-p tcp --dport 443`.)*
 
 #### C. Transparent Web Proxy con Netfilter (esercizio citato in slide `085`)
-Per intercettare il traffico HTTP (porta 80) proveniente dalla rete interna (`eth0`) e redirigerlo trasparentemente verso un proxy locale (es. Squid sulla porta `3128`):
+Per intercettare il traffico HTTP (porta 80) proveniente dalla rete interna (`eth0`) e redirigerlo trasparentemente verso un proxy locale (es. Squid sulla porta `3128`) *(la slide `085` non ha uno schema grafico, quindi ecco il flusso)*:
+
+```mermaid
+flowchart LR
+    C["Client Intranet (eth0)\nHTTP :80"] --> FW["Firewall / Gateway\n-t nat PREROUTING\nREDIRECT :80 -> :3128"]
+    FW --> P["Proxy locale (Squid)\nPorta :3128"]
+    P --> I["Internet\nWebserver :80"]
+```
 
 ```bash
 #!/bin/bash
