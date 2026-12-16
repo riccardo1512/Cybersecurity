@@ -41,6 +41,11 @@ Guida teorico-pratica unificata per la prova di **Hardening** del corso di **Cyb
         - [6) Modulo `-m conntrack` — Variante moderna di `-m state`](#6-modulo--m-conntrack--variante-moderna-di--m-state-citato-in-slide-071)
     - [11.7 Salvataggio e Persistenza delle Regole su Debian 13](#117-salvataggio-e-persistenza-delle-regole-su-debian-13)
 12. [Script Bash automatizzati per l'esame: come funzionano e come si eseguono](#12-script-bash-automatizzati-per-lesame-come-funzionano-e-come-si-eseguono)
+13. [Client HTTP da terminale senza `requests`: `curl`, `wget` e Python `urllib`](#13-client-http-da-terminale-senza-requests-curl-wget-e-python-urllib)
+    - [13.1 Tabella rapida: Python `requests` ↔ `curl` ↔ `wget`](#131-tabella-rapida-python-requests--curl--wget)
+    - [13.2 Comandi `curl` pronti all'uso](#132-comandi-curl-pronti-alluso)
+    - [13.3 Comandi `wget` essenziali](#133-comandi-wget-essenziali)
+    - [13.4 Piano B in Python senza librerie esterne: `urllib.request`](#134-piano-b-in-python-senza-librerie-esterne-urllibrequest)
 
 ---
 
@@ -1349,8 +1354,8 @@ Invece di lanciare `sudo visudo -f ...` a mano, nello script scrivi il file in `
 set -euo pipefail
 
 # (Opzionale) Assicura che nmap sia installato senza chiedere conferme
-DEBIAN_FRONTEND=noninteractive sudo apt-get update
-DEBIAN_FRONTEND=noninteractive sudo apt-get install -y nmap
+sudo DEBIAN_FRONTEND=noninteractive apt-get update
+sudo DEBIAN_FRONTEND=noninteractive apt-get install -y nmap
 
 # (Opzionale) Se l'utente mario è nel gruppo sudo, rimuovilo così non resta admin
 sudo gpasswd -d mario sudo 2>/dev/null || true
@@ -1418,3 +1423,132 @@ sudo visudo -cf /etc/sudoers.d/mario-nmap
   - `cmd1 && cmd2`: esegue `cmd2` solo se `cmd1` ha avuto successo.
   - `cmd1 || true`: impedisce a `set -e` di fermare lo script se `cmd1` fallisce in modo innocuo.
   - `$(comando)`: *command substitution*, salva l'output di un comando dentro una variabile (es. `NMAP_PATH=$(which nmap)`).
+
+---
+
+## 13. Client HTTP da terminale senza `requests`: `curl`, `wget` e Python `urllib`
+
+Se in laboratorio `python3-requests` non fosse installato o preferissi interagire con un endpoint HTTP direttamente da terminale, puoi fare **tutte le stesse operazioni** usando `curl`, `wget` o la libreria standard Python `urllib.request` (sempre presente in Python 3 senza alcuna installazione).
+
+### 13.1 Tabella rapida: Python `requests` ↔ `curl` ↔ `wget`
+
+| Operazione HTTP | Python `requests` | `curl` | `wget` |
+|---|---|---|---|
+| Semplice `GET` | `requests.get(url)` | `curl -s "$URL"` | `wget -qO- "$URL"` |
+| `GET` con query string | `requests.get(url, params={'a': '1'})` | `curl -s -G --data-urlencode "a=1" "$URL"` | `wget -qO- "$URL?a=1"` |
+| Header personalizzato | `headers={'X-Key': 'val'}` | `curl -s -H "X-Key: val" "$URL"` | `wget -qO- --header="X-Key: val" "$URL"` |
+| Header `Accept` | `headers={'Accept': 'application/xml'}` | `curl -s -H "Accept: application/xml" "$URL"` | `wget -qO- --header="Accept: application/xml" "$URL"` |
+| Cookie manuale | `cookies={'role': 'user'}` | `curl -s -b "role=user" "$URL"` | `wget -qO- --header="Cookie: role=user" "$URL"` |
+| Sessione (salva/invia cookie) | `s = requests.Session()` | `-c cookies.txt` (salva) e `-b cookies.txt` (invia) | `--save-cookies c.txt` e `--load-cookies c.txt` |
+| Metodo `HEAD` | `requests.head(url)` | `curl -sI "$URL"` | `wget --spider -S "$URL"` |
+| `POST` form (`x-www-form-urlencoded`) | `requests.post(url, data={'k': 'v'})` | `curl -s -X POST -d "k=v" "$URL"` | `wget -qO- --post-data="k=v" "$URL"` |
+| `POST` con body JSON | `requests.post(url, json={'k': 'v'})` | `curl -s -X POST -H "Content-Type: application/json" -d '{"k":"v"}' "$URL"` | `wget -qO- --header="Content-Type: application/json" --post-data='{"k":"v"}' "$URL"` |
+| Metodo `OPTIONS` | `requests.options(url)` | `curl -si -X OPTIONS "$URL"` | *(usa `curl`)* |
+| **NON** seguire redirect (`302`) | `allow_redirects=False` | **default di `curl`!** *(usa `-L` per seguirli)* | `wget -qO- --max-redirect=0 "$URL"` |
+| Vedere status + header risposta | `r.status_code`, `r.headers` | `curl -si "$URL"` (o `-v` verbose) | `wget -S -qO- "$URL"` |
+| Misurare tempo di risposta | `time.perf_counter()` | `curl -s -o /dev/null -w "%{time_total}\n" "$URL"` | *(usa `curl`)* |
+
+### 13.2 Comandi `curl` pronti all'uso
+
+*(Flag utili di `curl`: `-s` silenzioso senza barra di avanzamento, `-i` include gli header di risposta sopra al body, `-v` mostra tutta la richiesta e risposta HTTP, `-L` segue i redirect `301`/`302`, `-k` ignora certificati HTTPS self-signed, `--max-time 5` imposta timeout.)*
+
+```bash
+URL="http://127.0.0.1:8080"
+
+# 1. GET semplice e GET con parametri (query string)
+curl -s "$URL/"
+curl -s "$URL/search?q=ciao&page=1"
+curl -s -G --data-urlencode "q=testo con spazi" "$URL/search"
+
+# 2. Header personalizzati (es. Accept, Authorization, X-Custom)
+curl -s -H "Accept: application/json" "$URL/api/data"
+curl -s -H "Authorization: Bearer <TOKEN>" "$URL/api/profile"
+
+# 3. Cookie manuali
+curl -s -b "session=abc123; tema=dark" "$URL/dashboard"
+
+# 4. Sessione persistente (salva i cookie ricevuti al login e riutilizzali dopo)
+curl -s -c cookies.txt -X POST -d "user=mario&pass=Test123" "$URL/login"
+curl -s -b cookies.txt "$URL/area-riservata"
+
+# 5. HEAD e OPTIONS (mostra header di risposta e metodi consentiti)
+curl -sI "$URL/"
+curl -si -X OPTIONS "$URL/"
+
+# 6. POST tradizionale (form) e POST con JSON
+curl -s -X POST -d "chiave1=valore1&chiave2=valore2" "$URL/submit"
+curl -s -X POST -H "Content-Type: application/json" -d '{"username":"mario","id":1}' "$URL/api/register"
+
+# 7. Upload file multipart (equivalente a requests.post(..., files=...))
+curl -s -X POST -F "file=@documento.txt" "$URL/upload"
+
+# 8. Redirect: di default curl NON segue i 302 (perfetto per leggere il body prima del redirect!)
+curl -si "$URL/redirect"        # mostra 302 + header Location + eventuale body nascosto
+curl -sL "$URL/redirect"        # segue automaticamente i redirect
+
+# 9. Estrarre solo status code o tempo di risposta (utile in script Bash)
+curl -s -o /dev/null -w "status=%{http_code} size=%{size_download} time=%{time_total}s\n" "$URL/"
+```
+
+### 13.3 Comandi `wget` essenziali
+
+```bash
+# Stampa la pagina su stdout (-q = quiet, -O - = scrivi su stdout invece di salvare su file)
+wget -qO- "http://127.0.0.1:8080/"
+
+# Mostra anche gli header HTTP della risposta (-S = --server-response)
+wget -S -qO- "http://127.0.0.1:8080/"
+
+# Scaricare un file in locale
+wget "http://127.0.0.1:8080/risorsa.txt"
+
+# Con header, cookie e POST
+wget -qO- --header="Accept: application/xml" "http://127.0.0.1:8080/"
+wget -qO- --header="Cookie: session=abc" --post-data="a=1&b=2" "http://127.0.0.1:8080/form"
+
+# Sessione con salvataggio cookie e senza seguire redirect
+wget -qO- --save-cookies cookies.txt --keep-session-cookies --post-data="user=mario&pass=123" "http://127.0.0.1:8080/login"
+wget -qO- --load-cookies cookies.txt "http://127.0.0.1:8080/home"
+wget -S -qO- --max-redirect=0 "http://127.0.0.1:8080/redirect"
+```
+
+### 13.4 Piano B in Python senza librerie esterne: `urllib.request`
+
+Se devi scrivere uno script Python ma sulla macchina manca `requests` (e non puoi installarlo), usa la libreria standard di Python 3 (`urllib.request`, `urllib.parse`, `http.cookiejar`, `json` — **zero dipendenze esterne**):
+
+```python
+import json
+import urllib.request
+import urllib.parse
+import http.cookiejar
+
+# Opener con gestione automatica dei cookie (equivalente a requests.Session())
+cj = http.cookiejar.CookieJar()
+opener = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(cj))
+
+# 1. GET semplice con header custom
+req = urllib.request.Request(
+    "http://127.0.0.1:8080/api?id=1",
+    headers={"Accept": "application/json", "X-Custom": "valore"}
+)
+with opener.open(req, timeout=10) as resp:
+    print(resp.status, dict(resp.headers))
+    print(resp.read().decode("utf-8", errors="replace"))
+
+# 2. POST form (x-www-form-urlencoded)
+form_data = urllib.parse.urlencode({"user": "mario", "pass": "Test123"}).encode()
+req_form = urllib.request.Request("http://127.0.0.1:8080/login", data=form_data, method="POST")
+with opener.open(req_form, timeout=10) as resp:
+    print(resp.read().decode("utf-8", errors="replace"))
+
+# 3. POST JSON
+json_data = json.dumps({"username": "mario", "id": 1}).encode()
+req_json = urllib.request.Request(
+    "http://127.0.0.1:8080/api/data",
+    data=json_data,
+    headers={"Content-Type": "application/json"},
+    method="POST"
+)
+with opener.open(req_json, timeout=10) as resp:
+    print(json.loads(resp.read().decode()))
+```
