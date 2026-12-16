@@ -313,7 +313,14 @@ chmod 1777 /tmp                    # drwxrwxrwt (Sticky bit)
 # Cambio proprietario e gruppo
 chown root:root /var/log
 chown -R utente:gruppo /percorso
+
+# umask: permessi SOTTRATTI ai nuovi file (base 666) e directory (base 777) alla creazione
+umask                              # mostra la umask corrente (default tipico: 0022 -> file 644, dir 755)
+umask 027                          # nuovi file 640 (rw-r-----), nuove dir 750 (rwxr-x---) -> niente a others!
+umask 077                          # nuovi file 600 (rw-------), nuove dir 700 (rwx------) -> solo proprietario!
 ```
+
+*(Per rendere `umask 027` persistente per tutti gli utenti da script: `echo "umask 027" | sudo tee /etc/profile.d/99-umask.sh` e in `/etc/login.defs` aggiornare `UMASK 027`.)*
 
 ### Bit Speciali: SUID, SGID, Sticky Bit
 | Bit | Ottale | Simbolo `ls -l` | Effetto su **File eseguibile** | Effetto su **Directory** |
@@ -391,6 +398,13 @@ sudo chage -M 1 mario                    # password scade ogni 1 giorno (max day
 sudo chage -M 30 -m 1 -W 5 mario         # max 30gg, min 1gg, preavviso 5gg
 sudo chage -d 0 mario                    # forza cambio password al prossimo login
 sudo chage -l mario                      # mostra policy di scadenza dell'utente
+
+# Bloccare / disabilitare un account (es. disabilitare login password di root o di un utente)
+sudo passwd -l mario                     # blocca la password (mette "!" davanti all'hash in /etc/shadow)
+sudo passwd -u mario                     # sblocca la password
+sudo usermod -L mario                    # equivalente di passwd -l (-U per sbloccare)
+sudo usermod -s /usr/sbin/nologin mario  # impedisce login interattivo via shell (anche con chiave SSH!)
+sudo passwd -l root                      # disabilita il login diretto con password di root
 ```
 
 ### Comandi di lettura e ispezione (utenti e gruppi)
@@ -519,6 +533,62 @@ ocredit = -1
 > - Valore **negativo** (`-N`) = numero **minimo obbligatorio** di caratteri di quella classe (`ucredit` maiuscole, `lcredit` minuscole, `dcredit` cifre, `ocredit` simboli).
 > - Valore **positivo** (`+N`) = credito massimo aggiunto al calcolo di `minlen` (NON obbliga la presenza della classe!).
 > - Senza `enforce_for_root`, se `root` esegue `passwd mario` il vincolo viene solo segnalato come warning ma non bloccato.
+
+#### Altre configurazioni PAM utili per l'hardening (Debian 13)
+
+1. **Blocco account dopo N tentativi falliti (`pam_faillock.so`, citato in slide `070`)**:
+   Su Debian 12/13 `pam_faillock` sostituisce il vecchio `pam_tally2`. I parametri si impostano in `/etc/security/faillock.conf` (`deny` = tentativi massimi, `unlock_time` = secondi di blocco, `0` = blocco permanente finché root non sblocca):
+
+   ```bash
+   #!/bin/bash
+   # Configura il blocco dopo 5 tentativi falliti per 600 secondi (10 minuti)
+   cat << 'EOF' | sudo tee /etc/security/faillock.conf
+   deny = 5
+   fail_interval = 900
+   unlock_time = 600
+   EOF
+
+   # Attiva pam_faillock in /etc/pam.d/common-auth (se non già presente)
+   if ! grep -q "pam_faillock.so" /etc/pam.d/common-auth; then
+       sudo sed -i '/pam_unix\.so/i auth    required    pam_faillock.so preauth' /etc/pam.d/common-auth
+       sudo sed -i '/pam_unix\.so/a auth    [default=die]    pam_faillock.so authfail' /etc/pam.d/common-auth
+   fi
+   if ! grep -q "pam_faillock.so" /etc/pam.d/common-account; then
+       echo "account    required    pam_faillock.so" | sudo tee -a /etc/pam.d/common-account
+   fi
+   ```
+
+   Comandi di verifica e sblocco:
+   ```bash
+   sudo faillock --user mario            # mostra i tentativi falliti di mario
+   sudo faillock --user mario --reset    # sblocca subito l'account mario
+   ```
+
+2. **Ritardo dopo tentativi falliti (`pam_faildelay.so`, citato in slide `070`)**:
+   Aggiunge una pausa (in microsecondi, es. `4000000` = 4 secondi) dopo ogni password errata per rallentare attacchi brute-force online:
+
+   ```bash
+   # In /etc/pam.d/login (o /etc/pam.d/common-auth):
+   echo "auth    optional    pam_faildelay.so delay=4000000" | sudo tee -a /etc/pam.d/common-auth
+   ```
+
+3. **Impedire il riutilizzo delle ultime N password (`remember=5`)**:
+   Aggiunge `remember=5` sulla riga `pam_unix.so` in `/etc/pam.d/common-password` (oppure usa `pam_pwhistory.so`):
+
+   ```bash
+   sudo sed -i '/^password.*pam_unix\.so/ { /remember=/! s/$/ remember=5/ }' /etc/pam.d/common-password
+   ```
+
+4. **Vietare password vuote (rimuovere `nullok`) e blocco manutentivo (`/etc/nologin`)**:
+
+   ```bash
+   # Rimuove l'opzione nullok da /etc/pam.d/common-auth (impedisce login con password vuota)
+   sudo sed -i 's/\bnullok\b//g' /etc/pam.d/common-auth
+
+   # Blocco temporaneo di TUTTI gli utenti non-root (gestito da pam_nologin.so in /etc/pam.d/login e sshd)
+   echo "Sistema in manutenzione" | sudo tee /etc/nologin    # blocca i login non-root
+   sudo rm -f /etc/nologin                                   # ripristina i login
+   ```
 
 ---
 
@@ -718,6 +788,24 @@ Dalle slide (`06_Linux-Security-Base.pdf` e `095_2_cryptographicApplications_TLS
 - Test e applicazione (senza chiudere la sessione SSH corrente finché non si testa in un secondo terminale!):
 
   ```bash
+  sudo sshd -t
+  sudo systemctl reload ssh
+  ```
+
+- **Versione da script Bash (`ssh_hardening.sh`)** — usa `/etc/ssh/sshd_config.d/99-hardening.conf` (così non tocchi il file principale e puoi decommentare solo le direttive richieste all'esame!):
+
+  ```bash
+  #!/bin/bash
+  cat << 'EOF' | sudo tee /etc/ssh/sshd_config.d/99-hardening.conf
+  PermitRootLogin no
+  PermitEmptyPasswords no
+  MaxAuthTries 3
+  # Decommenta solo se richiesto (ATTENZIONE: con PasswordAuthentication no servono chiavi SSH già configurate!):
+  # PasswordAuthentication no
+  # PubkeyAuthentication yes
+  # AllowUsers studente mario
+  EOF
+
   sudo sshd -t
   sudo systemctl reload ssh
   ```
