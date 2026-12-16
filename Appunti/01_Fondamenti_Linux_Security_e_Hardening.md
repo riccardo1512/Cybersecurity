@@ -29,7 +29,17 @@ Guida teorico-pratica unificata per la prova di **Hardening** del corso di **Cyb
     - [11.3 Riferimento Rapido ai Comandi iptables](#113-riferimento-rapido-ai-comandi-iptables)
     - [11.4 Regole pratiche, ordine delle regole e blocco SSH](#114-regole-pratiche-ordine-delle-regole-e-blocco-ssh)
     - [11.5 Pattern Classici dalle Slide (Host, DMZ, Transparent Proxy — pronti come script Bash)](#115-pattern-classici-dalle-slide-host-dmz-transparent-proxy--pronti-come-script-bash)
-    - [11.6 Salvataggio e Persistenza delle Regole su Debian 13](#116-salvataggio-e-persistenza-delle-regole-su-debian-13)
+        - [A. Configurazione base di un host (slide `071`)](#a-configurazione-base-di-un-host-slide-071)
+        - [B. Firewall con DMZ (slide `071` e `080`)](#b-firewall-con-dmz-slide-071-e-080)
+        - [C. Transparent Web Proxy con Netfilter (slide `085`)](#c-transparent-web-proxy-con-netfilter-esercizio-citato-in-slide-085)
+    - [11.6 Script Bash pronti per i moduli estesi (`-m mac`, `limit`, `iprange`, `multiport`, `conntrack`, `ICMP`/`REJECT`)](#116-script-bash-pronti-per-i-moduli-estesi--m-mac-limit-iprange-multiport-conntrack-icmpreject)
+        - [1) Modulo `-m mac` — Filtrare per MAC address](#1-modulo--m-mac--filtrare-per-indirizzo-mac-livello-2)
+        - [2) Modulo `-m iprange` — Filtrare per intervallo di IP](#2-modulo--m-iprange--filtrare-per-intervallo-di-ip-esempio-delle-slide-192168113-192168219)
+        - [3) Modulo `-m limit` — Rate Limiting (anti-DoS, anti-ping-flood, anti-bruteforce, anti-SYN-flood)](#3-modulo--m-limit--rate-limiting-anti-dos-anti-ping-flood-anti-bruteforce--anti-scan)
+        - [4) Modulo `-m multiport` — Più porte in un'unica regola](#4-modulo--m-multiport--più-porte-in-ununica-regola)
+        - [5) Stato `INVALID`, `ICMP` (ping) e target `REJECT` vs `DROP`](#5-stato-invalid-icmp-ping-e-target-reject-vs-drop)
+        - [6) Modulo `-m conntrack` — Variante moderna di `-m state`](#6-modulo--m-conntrack--variante-moderna-di--m-state-citato-in-slide-071)
+    - [11.7 Salvataggio e Persistenza delle Regole su Debian 13](#117-salvataggio-e-persistenza-delle-regole-su-debian-13)
 12. [Script Bash automatizzati per l'esame: come funzionano e come si eseguono](#12-script-bash-automatizzati-per-lesame-come-funzionano-e-come-si-eseguono)
 
 ---
@@ -959,7 +969,179 @@ sudo iptables -t nat -F PREROUTING
 sudo iptables -t nat -A PREROUTING -i eth0 -p tcp --dport 80 -j REDIRECT --to-port 3128
 ```
 
-### 11.6 Salvataggio e Persistenza delle Regole su Debian 13
+### 11.6 Script Bash pronti per i moduli estesi (`-m mac`, `limit`, `iprange`, `multiport`, `conntrack`, `ICMP`/`REJECT`)
+
+Tutti i moduli estesi elencati dal professore nella slide `071_Network-Firewalling-Netfilter.pdf`, pronti come **script `.sh` completi** da consegnare all'esame (sempre con reset sicuro, loopback, `RELATED,ESTABLISHED` e policy `DROP` per ultima).
+
+#### 1) Modulo `-m mac` — Filtrare per indirizzo MAC (Livello 2)
+*(Funziona solo sulle catene `INPUT`, `FORWARD` e `PREROUTING`, mai in `OUTPUT`.)*
+
+- **Permettere SSH solo da un MAC specifico (bloccando tutto il resto)**:
+
+```bash
+#!/bin/bash
+sudo iptables -P INPUT ACCEPT
+sudo iptables -P FORWARD ACCEPT
+sudo iptables -P OUTPUT ACCEPT
+sudo iptables -F
+
+sudo iptables -A INPUT -i lo -j ACCEPT
+sudo iptables -A INPUT -m state --state RELATED,ESTABLISHED -j ACCEPT
+sudo iptables -A INPUT -p tcp --dport 22 -m mac --mac-source AA:BB:CC:DD:EE:FF -m state --state NEW -j ACCEPT
+
+sudo iptables -P INPUT DROP
+sudo iptables -P FORWARD DROP
+sudo iptables -P OUTPUT ACCEPT
+```
+
+- **Bloccare tutto il traffico proveniente da un MAC specifico (lasciando passare il resto)**:
+
+```bash
+#!/bin/bash
+sudo iptables -P INPUT ACCEPT
+sudo iptables -P FORWARD ACCEPT
+sudo iptables -P OUTPUT ACCEPT
+sudo iptables -F
+
+sudo iptables -A INPUT -m mac --mac-source AA:BB:CC:DD:EE:FF -j DROP
+```
+
+#### 2) Modulo `-m iprange` — Filtrare per intervallo di IP (esempio delle slide: `192.168.1.13-192.168.2.19`)
+*(Utile quando l'intervallo di IP non corrisponde a una singola subnet CIDR `/24`; usa `--src-range` per sorgente e `--dst-range` per destinazione.)*
+
+- **Permettere SSH (o webserver) solo da un intervallo di IP**:
+
+```bash
+#!/bin/bash
+sudo iptables -P INPUT ACCEPT
+sudo iptables -P FORWARD ACCEPT
+sudo iptables -P OUTPUT ACCEPT
+sudo iptables -F
+
+sudo iptables -A INPUT -i lo -j ACCEPT
+sudo iptables -A INPUT -m state --state RELATED,ESTABLISHED -j ACCEPT
+sudo iptables -A INPUT -p tcp --dport 22 -m iprange --src-range 192.168.1.13-192.168.2.19 -m state --state NEW -j ACCEPT
+
+sudo iptables -P INPUT DROP
+sudo iptables -P FORWARD DROP
+sudo iptables -P OUTPUT ACCEPT
+```
+
+- **Bloccare un intervallo di IP in uscita (es. impedire l'accesso a un range di server)**:
+
+```bash
+#!/bin/bash
+sudo iptables -A OUTPUT -m iprange --dst-range 192.168.1.13-192.168.2.19 -j DROP
+```
+
+#### 3) Modulo `-m limit` — Rate Limiting (anti-DoS, anti-ping-flood, anti-bruteforce / anti-scan)
+*(Regola chiave: `-m limit` fa match **finché il traffico resta SOTTO la soglia**! Tutto ciò che supera il limite non matcha la regola `ACCEPT` e cade nella policy `DROP` — oppure in una regola `DROP` subito sotto. Unità: `/s`, `/minute`, `/hour`, `/day`; `--limit-burst` è il picco iniziale consentito.)*
+
+- **Anti-ping-flood (`ICMP`) + anti-bruteforce SSH (`max 5 nuove connessioni/minuto`)**:
+
+```bash
+#!/bin/bash
+sudo iptables -P INPUT ACCEPT
+sudo iptables -P FORWARD ACCEPT
+sudo iptables -P OUTPUT ACCEPT
+sudo iptables -F
+
+sudo iptables -A INPUT -i lo -j ACCEPT
+sudo iptables -A INPUT -m state --state RELATED,ESTABLISHED -j ACCEPT
+
+# Permetti al massimo 1 ping/secondo (con picco iniziale di 4); i ping in eccesso vanno in DROP
+sudo iptables -A INPUT -p icmp --icmp-type echo-request -m limit --limit 1/s --limit-burst 4 -j ACCEPT
+
+# Permetti nuove connessioni SSH con limite di frequenza (anti brute-force / anti scan)
+sudo iptables -A INPUT -p tcp --dport 22 -m state --state NEW -m limit --limit 5/minute --limit-burst 5 -j ACCEPT
+
+sudo iptables -P INPUT DROP
+sudo iptables -P FORWARD DROP
+sudo iptables -P OUTPUT ACCEPT
+```
+
+- **Anti-SYN-flood su webserver (porta 80/443 con `--syn` + `-m limit`)**:
+
+```bash
+#!/bin/bash
+sudo iptables -P INPUT ACCEPT
+sudo iptables -P FORWARD ACCEPT
+sudo iptables -P OUTPUT ACCEPT
+sudo iptables -F
+
+sudo iptables -A INPUT -i lo -j ACCEPT
+sudo iptables -A INPUT -m state --state RELATED,ESTABLISHED -j ACCEPT
+sudo iptables -A INPUT -p tcp --dport 22 -m state --state NEW -j ACCEPT
+sudo iptables -A INPUT -p tcp -m multiport --dports 80,443 --syn -m limit --limit 20/s --limit-burst 50 -j ACCEPT
+
+sudo iptables -P INPUT DROP
+sudo iptables -P FORWARD DROP
+sudo iptables -P OUTPUT ACCEPT
+```
+
+#### 4) Modulo `-m multiport` — Più porte in un'unica regola
+*(Richiede `-p tcp` o `-p udp` prima di `-m multiport`; accetta liste separate da virgola come `22,80,443` o intervalli `8000:8080`.)*
+
+```bash
+#!/bin/bash
+sudo iptables -P INPUT ACCEPT
+sudo iptables -P FORWARD ACCEPT
+sudo iptables -P OUTPUT ACCEPT
+sudo iptables -F
+
+sudo iptables -A INPUT -i lo -j ACCEPT
+sudo iptables -A INPUT -m state --state RELATED,ESTABLISHED -j ACCEPT
+sudo iptables -A INPUT -p tcp -m multiport --dports 22,80,443 -m state --state NEW -j ACCEPT
+
+sudo iptables -P INPUT DROP
+sudo iptables -P FORWARD DROP
+sudo iptables -P OUTPUT ACCEPT
+```
+
+#### 5) Stato `INVALID`, `ICMP` (ping) e target `REJECT` vs `DROP`
+- Scartare subito i pacchetti malformati (`INVALID`), bloccare i ping rispondendo con errore (`REJECT`) oppure silenziosamente (`DROP`):
+
+```bash
+#!/bin/bash
+sudo iptables -P INPUT ACCEPT
+sudo iptables -P FORWARD ACCEPT
+sudo iptables -P OUTPUT ACCEPT
+sudo iptables -F
+
+sudo iptables -A INPUT -i lo -j ACCEPT
+sudo iptables -A INPUT -m state --state INVALID -j DROP
+sudo iptables -A INPUT -m state --state RELATED,ESTABLISHED -j ACCEPT
+sudo iptables -A INPUT -p tcp --dport 22 -m state --state NEW -j ACCEPT
+
+# Esempio REJECT esplicito sui ping (invia ICMP unreachable invece di far andare in timeout)
+sudo iptables -A INPUT -p icmp --icmp-type echo-request -j REJECT
+
+sudo iptables -P INPUT DROP
+sudo iptables -P FORWARD DROP
+sudo iptables -P OUTPUT ACCEPT
+```
+
+#### 6) Modulo `-m conntrack` — Variante moderna di `-m state` (citato in slide `071`)
+Identico a `-m state --state`, sostituendo `-m state --state` con `-m conntrack --ctstate`:
+
+```bash
+#!/bin/bash
+sudo iptables -P INPUT ACCEPT
+sudo iptables -P FORWARD ACCEPT
+sudo iptables -P OUTPUT ACCEPT
+sudo iptables -F
+
+sudo iptables -A INPUT -i lo -j ACCEPT
+sudo iptables -A INPUT -m conntrack --ctstate INVALID -j DROP
+sudo iptables -A INPUT -m conntrack --ctstate RELATED,ESTABLISHED -j ACCEPT
+sudo iptables -A INPUT -p tcp --dport 22 -m conntrack --ctstate NEW -j ACCEPT
+
+sudo iptables -P INPUT DROP
+sudo iptables -P FORWARD DROP
+sudo iptables -P OUTPUT ACCEPT
+```
+
+### 11.7 Salvataggio e Persistenza delle Regole su Debian 13
 
 Le regole `iptables` vivono **solo in RAM** e spariscono al riavvio se non vengono salvate!
 
